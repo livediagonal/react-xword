@@ -109,7 +109,7 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
   );
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const startTimeRef = useRef<number | null>(null);
-  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [, setTimerTick] = useState(0); // Just to force re-renders
 
   // Refs for clue list containers

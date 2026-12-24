@@ -1,4 +1,4 @@
-import { describe, it, expect } from "@jest/globals";
+import { describe, it, expect } from "vitest";
 import { computeCellSize, MIN_CELL_SIZE } from "../gridSizing";
 
 const MINI = { rows: 5, columns: 5 };
