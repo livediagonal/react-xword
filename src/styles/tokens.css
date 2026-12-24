@@ -1,0 +1,216 @@
+/*
+ * Design tokens for the crossword solver.
+ *
+ * Every colour the solver draws with is declared here, once per theme. Component
+ * stylesheets reference the variables and never hard-code a colour, so dark mode
+ * is a single block of overrides rather than a mirrored copy of every rule.
+ *
+ * Scoped to .solver-container: the library never styles the host page.
+ */
+
+/*
+ * The solver's layout math assumes border-box. This used to be an unscoped
+ * `* { box-sizing: border-box }` reset, which silently changed every consumer's
+ * layout — miniword had a workaround for it. Scope it to our own subtree.
+ */
+.solver-container,
+.solver-container *,
+.solver-container *::before,
+.solver-container *::after,
+.crossword-wrapper,
+.crossword-wrapper * {
+  box-sizing: border-box;
+}
+
+.solver-container {
+  /*
+   * Type.
+   *
+   * Two families, split the way a newspaper puzzle splits them: a serif for
+   * prose — the clues — and a grotesque for anything that is really a label,
+   * which is the grid letters, their numbers, and the list headings.
+   *
+   * Franklin Gothic is the newspaper face and ships on Windows; Helvetica Neue
+   * stands in on macOS and Liberation Sans on Linux. No webfont, so nothing to
+   * load and nothing to shift when it arrives.
+   */
+  --xw-font-serif: "Georgia", "Times New Roman", "Noto Serif", serif;
+  --xw-font-grid:
+    "Franklin Gothic Medium", "Helvetica Neue", Helvetica, Arial,
+    "Liberation Sans", sans-serif;
+
+  /*
+   * Shape.
+   *
+   * Square, because the grid is square and it is the subject of the page. The
+   * chrome carries a thinner outline than the grid's own lines so the puzzle
+   * stays the heaviest thing on screen — same language, less weight.
+   */
+  --xw-radius: 0;
+  /*
+   * One height for everything in the actions bar. The clock, the icon buttons
+   * and the host's Back button were 42px, 34px and 40px respectively — close
+   * enough to look like a mistake rather than a rhythm.
+   */
+  --xw-control-height: 48px;
+  --xw-chrome-border: 1px solid #2d1e5f;
+
+  /*
+   * The app's yellow, in one place.
+   *
+   * The active cell already used #fdcf32 and the modal button used #fbcb33 —
+   * the same hue two points off, which beside the real thing reads as an
+   * almost-match rather than a deliberate difference. Same value in both
+   * themes; a brand colour does not have a dark variant.
+   */
+  --xw-yellow: #fdcf32;
+  --xw-yellow-hover: #f0be1a;
+
+  /* Text */
+  --xw-fg: #222;
+  --xw-fg-strong: #1f2937;
+  --xw-fg-muted: #4b5563;
+  --xw-icon: #4b5563;
+
+  /* Surfaces */
+  --xw-bg: transparent;
+  --xw-surface: #fff;
+  --xw-surface-alt: #fff;
+  --xw-border: rgba(200, 200, 255, 0.18);
+  --xw-divider-from: #e0e7ff;
+  --xw-divider-to: #c7d2fe;
+
+  --xw-shadow-sm: 0 1px 4px rgba(60, 60, 120, 0.04);
+  --xw-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.15);
+  --xw-shadow-lg: 0 8px 32px 0 rgba(31, 38, 135, 0.18);
+
+  /* Accent — menu buttons */
+  --xw-accent-from: #e0e7ff;
+  --xw-accent-to: #f0f7ff;
+  --xw-accent-fg: #2563eb;
+  --xw-accent-active-bg: #dbeafe;
+  --xw-accent-active-fg: #1d4ed8;
+
+  /* Grid */
+  --xw-grid-line: #000;
+  --xw-cell-bg: #fff;
+  --xw-cell-fg: inherit;
+  --xw-cell-black: #000;
+  --xw-cell-disabled: #f5f5f5;
+  --xw-cell-number: #000;
+  /*
+   * The app's yellow exactly, in both themes.
+   *
+   * Light was #ffda6a — the same hue ten points lighter, which beside the real
+   * thing reads as an almost-match rather than a deliberate difference. Dark
+   * was #8b7a3d, that hue darkened to sit on a dark grid.
+   *
+   * Which is why the cell carries its own foreground. At full brightness the
+   * dark theme's #e0e0e0 letter would land at 1.1:1 against it — legible in
+   * the sense that something is there. Dark text on the yellow is 10.7:1 in
+   * either theme, and the active cell is the one place both themes agree.
+   */
+  --xw-cell-active: var(--xw-yellow);
+  --xw-cell-active-fg: #222;
+  --xw-valid: #4caf50;
+  --xw-invalid: #f44336;
+
+  /* Highlight — shared by the active clue's cells and its clue-list row */
+  --xw-highlight-bg: #cce5ff;
+  --xw-highlight-pulse-bg: #b3d6f7;
+  --xw-highlight-border: #4a90e2;
+
+  /* Clue list */
+  /*
+   * Deliberately not the page colour. The clues read as their own column of
+   * newsprint, which is most of the point now that the page behind them is
+   * yellow rather than white.
+   */
+  --xw-clues-bg: #f9f9f9;
+  --xw-clue-fg: inherit;
+  --xw-clue-hover-bg: #e6f2ff;
+  --xw-scroll-track: #f1f1f1;
+  --xw-scroll-thumb: #888;
+  --xw-scroll-thumb-hover: #555;
+
+  /* Virtual keyboard */
+  --xw-kbd-bg: #e9e9e9;
+  --xw-kbd-border: #ccc;
+  --xw-kbd-controls-bg: #b3d6f7;
+  --xw-kbd-controls-active-bg: #b0d7ff;
+  --xw-key-bg: #fff;
+  --xw-key-fg: #000;
+  --xw-key-active-bg: #d1d5db;
+  --xw-key-alt-bg: #a8adb5;
+  --xw-key-alt-active-bg: #8e9299;
+  --xw-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+
+  /* Toast */
+  --xw-toast-error: #ff5252;
+  --xw-toast-success: #4caf50;
+  --xw-toast-info: #2196f3;
+}
+
+.solver-container.dark-mode {
+  /* Grey, not the theme's yellow: an outline in #FDCF32 on every chip would
+     shout louder than the grid behind it. */
+  --xw-chrome-border: 1px solid #555;
+
+  --xw-fg: #e0e0e0;
+  --xw-fg-strong: #e0e0e0;
+  --xw-fg-muted: #c0c0c0;
+  --xw-icon: #e0e0e0;
+
+  --xw-bg: #1a1a1a;
+  --xw-surface: #2a2a2a;
+  --xw-surface-alt: #333;
+  --xw-border: rgba(100, 100, 100, 0.3);
+  --xw-divider-from: #444;
+  --xw-divider-to: #555;
+
+  --xw-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --xw-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --xw-shadow-lg: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+
+  --xw-accent-from: #3d4b7f;
+  --xw-accent-to: #2d3b6f;
+  --xw-accent-fg: #a3c4ff;
+  --xw-accent-active-bg: #2d3b6f;
+  --xw-accent-active-fg: #7da9ff;
+
+  --xw-grid-line: #444;
+  --xw-cell-bg: #2a2a2a;
+  --xw-cell-fg: #e0e0e0;
+  --xw-cell-disabled: #1a1a1a;
+  --xw-cell-number: #999;
+  --xw-cell-active: var(--xw-yellow);
+  --xw-cell-active-fg: #222;
+  --xw-valid: #66bb6a;
+  --xw-invalid: #ef5350;
+
+  --xw-highlight-bg: #2d3b6f;
+  --xw-highlight-pulse-bg: #3d4b7f;
+  --xw-highlight-border: #5a7bc2;
+
+  --xw-clues-bg: #1a1a1a;
+  --xw-clue-fg: #d0d0d0;
+  --xw-clue-hover-bg: #2a2a2a;
+  --xw-scroll-track: #2a2a2a;
+  --xw-scroll-thumb: #555;
+  --xw-scroll-thumb-hover: #777;
+
+  --xw-kbd-bg: #1a1a1a;
+  --xw-kbd-border: #444;
+  --xw-kbd-controls-bg: #2d3b6f;
+  --xw-kbd-controls-active-bg: #3d4b7f;
+  --xw-key-bg: #505050;
+  --xw-key-fg: #fff;
+  --xw-key-active-bg: #686868;
+  --xw-key-alt-bg: #3a3a3a;
+  --xw-key-alt-active-bg: #2a2a2a;
+  --xw-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+
+  --xw-toast-error: #d32f2f;
+  --xw-toast-success: #388e3c;
+  --xw-toast-info: #1976d2;
+}
