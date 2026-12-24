@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useLayoutEffect, useState } from "react";
 import { ClueOrientation, CrosswordState } from "../types/crossword";
 import "../styles/tokens.css";
 import "../styles/CrosswordGrid.css";
@@ -29,6 +29,11 @@ export interface CrosswordGridProps {
   solution?: string[][] | null;
   onShowError?: () => void;
   onPuzzleComplete?: (completedGrid: (string | null)[][]) => void;
+  /**
+   * Keep DOM focus on the active cell. Turn this off while something else
+   * should hold focus, such as a modal over the grid. Defaults to true.
+   */
+  autoFocus?: boolean;
 }
 
 const CrosswordGrid: React.FC<CrosswordGridProps> = ({
@@ -40,6 +45,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
   solution = null,
   onShowError,
   onPuzzleComplete,
+  autoFocus = true,
 }) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -163,7 +169,20 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
     setCrosswordState(newState);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent, row: number, col: number) => {
+  const handleKeyDown = (
+    e: React.KeyboardEvent,
+    focusedRow: number,
+    focusedCol: number
+  ) => {
+    /*
+     * Act on the solver's cursor, not on whichever cell has DOM focus.
+     *
+     * Focus follows the cursor a frame late (see the focus effect below), so a
+     * key pressed in that gap lands on the cell the cursor just left. Using the
+     * focused cell's coordinates made fast typing overwrite the previous letter:
+     * "ELI" typed quickly came out as "LI". The state is always current.
+     */
+    const [row, col] = activeCell ?? [focusedRow, focusedCol];
     /*
      * Disabled means read-only, not inert.
      *
@@ -389,31 +408,33 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
     return className;
   };
 
-  // Modify the useEffect to focus the active cell but NOT scroll it into view
+  // With no active cell yet, start on the first white cell.
   useEffect(() => {
     if (!activeCell) {
-      // If no active cell, find the first valid cell and set it as active
-      const firstValidCell = findFirstValidCell(grid);
-      handleCellClick(firstValidCell[0], firstValidCell[1]);
-      return;
+      const [row, col] = findFirstValidCell(grid);
+      handleCellClick(row, col);
     }
-
-    if (gridRef.current) {
-      // Use requestAnimationFrame to ensure this runs after the grid is fully rendered
-      requestAnimationFrame(() => {
-        const [row, col] = activeCell;
-        const cellElement = gridRef.current?.querySelector(
-          `[data-row="${row}"][data-col="${col}"]`
-        ) as HTMLElement;
-        if (cellElement) {
-          // Add a small delay to ensure the cell is fully rendered and ready
-          setTimeout(() => {
-            cellElement.focus({ preventScroll: true });
-          }, 0);
-        }
-      });
-    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCell, grid]);
+
+  /*
+   * Keep focus on the active cell, synchronously after each commit.
+   *
+   * This used to wait a frame plus a timeout (and the solver added another
+   * 100ms after the splash), so keys pressed in that window went to whatever
+   * had focus before: the first letters typed after Start were lost, and fast
+   * typing overwrote letters. A layout effect runs before the browser can
+   * deliver the next key. The lookup is scoped to this grid, so two solvers on
+   * one page don't steal each other's focus.
+   */
+  useLayoutEffect(() => {
+    if (!autoFocus || !activeCell) return;
+    const [row, col] = activeCell;
+    const el = gridRef.current?.querySelector<HTMLElement>(
+      `[data-row="${row}"][data-col="${col}"]`
+    );
+    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+  }, [activeCell, autoFocus]);
 
   /*
    * Pick a whole-pixel cell size from the space the wrapper actually has.

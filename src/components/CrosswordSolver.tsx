@@ -283,21 +283,6 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
         setCrosswordState(initialState);
         setLoading(false);
 
-        // Use requestAnimationFrame to ensure this runs after the grid is fully rendered
-        requestAnimationFrame(() => {
-          if (initialState.activeCell) {
-            const [row, col] = initialState.activeCell;
-            // Add a small delay to ensure the grid is fully rendered before focusing
-            setTimeout(() => {
-              const cellElement = document.querySelector(
-                `[data-row="${row}"][data-col="${col}"]`
-              ) as HTMLElement;
-              if (cellElement) {
-                cellElement.focus();
-              }
-            }, 0);
-          }
-        });
       } catch (error) {
         console.error("Error loading puzzle:", error);
         setError(error instanceof Error ? error.message : "Unknown error");
@@ -595,6 +580,7 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
               solution={solution}
               onShowError={() => setShowErrorToast(true)}
               onPuzzleComplete={handlePuzzleCompletion}
+              autoFocus={!showSplashModal && !showInfoModal}
             />
           </div>
 
@@ -679,20 +665,6 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
             }
             setIsTimerRunning(true);
 
-            // Focus on the first valid cell after modal is dismissed
-            requestAnimationFrame(() => {
-              if (crosswordState?.activeCell) {
-                const [row, col] = crosswordState.activeCell;
-                setTimeout(() => {
-                  const cellElement = document.querySelector(
-                    `[data-row="${row}"][data-col="${col}"]`
-                  ) as HTMLElement;
-                  if (cellElement) {
-                    cellElement.focus();
-                  }
-                }, 100); // Slightly longer delay to ensure modal is fully closed
-              }
-            });
           }}
           title={splashTitle || "Ready to Solve?"}
           message={
