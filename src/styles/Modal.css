@@ -1,9 +1,6 @@
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background-color: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(4px);
   display: flex;
@@ -12,108 +9,100 @@
   z-index: 9999;
 }
 
+/*
+ * A cell, at the size of the thing inside it.
+ *
+ * This was a rounded 400px card with a 4px yellow bar along the top and no
+ * other edge — the last rounded panel in a solver whose every other surface
+ * answers to `--xw-radius: 0`, and an accent that named the modal's type in a
+ * colour nothing else on the page used for meaning. The border is the grid's
+ * own line now, at the grid's own weight: a modal is a cell blown up, which is
+ * the only thing this app's chrome is ever pretending to be.
+ *
+ * The width was the other half of it. Hosts put a masthead in the splash title,
+ * and a fixed 400 minus 2rem of padding a side left that masthead 336px wide —
+ * so the one screen where the app introduces itself was the one screen its own
+ * logo did not line up on. Sizing to content lets it be its natural width.
+ */
 .modal-content {
-  background: white;
-  padding: 2rem;
-  border-radius: 8px;
-  max-width: 90%;
-  width: 400px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  background: var(--xw-surface);
+  color: var(--xw-fg);
+  padding: 24px;
+  border-radius: var(--xw-radius, 0);
+  width: max-content;
+  max-width: min(90vw, 480px);
+  min-width: 280px;
+  box-shadow: var(--xw-shadow-md);
   text-align: center;
-}
-
-.modal-content.success {
-  border-top: 4px solid #10b981;
-}
-
-.modal-content.error {
-  border-top: 4px solid #ef4444;
-}
-
-.modal-content.start {
-  border-top: 4px solid #fbcb33;
-}
-
-.modal-content.info {
-  border-top: 4px solid #6b7280;
+  border: 2px solid var(--xw-grid-line);
+  /*
+   * A splash can be taller than a short phone once a masthead, a title and a
+   * description are stacked in it. It scrolls rather than running off screen.
+   */
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal-title {
-  margin: 0 0 1rem 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #1f2937;
+  margin: 0 0 16px 0;
+  font-size: 24px;
+  /* Bold, not 600: the faces this app asks for have regular and bold. */
+  font-weight: 700;
+  color: var(--xw-fg-strong);
 }
 
 .modal-message {
-  margin: 0 0 1.5rem 0;
-  color: #4b5563;
+  margin: 0 0 24px 0;
+  color: var(--xw-fg-muted);
   line-height: 1.5;
 }
 
+/*
+ * The same control as every button on the pages around it: one module tall,
+ * square, outlined, bold. It was a 6px-radius chip of a different yellow
+ * (#fbcb33 against the app's #fdcf32 — near enough to read as a mistake) with
+ * no border and whatever height its padding gave it.
+ */
 .modal-button {
-  background-color: #fbcb33;
-  color: black;
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
-  font-weight: 600;
+  min-height: var(--xw-control-height, 48px);
+  min-width: 144px;
+  padding: 0 24px;
+  background-color: var(--xw-yellow);
+  color: #000;
+  border: var(--xw-chrome-border);
+  border-radius: var(--xw-radius, 0);
+  font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 0.2s;
 }
 
 .modal-button:hover {
-  background-color: #fbbb33;
+  background-color: var(--xw-yellow-hover);
 }
 
 .puzzle-info {
   text-align: left;
 }
 
-.puzzle-info-item {
+.puzzle-info-item:not(:last-child) {
   margin-bottom: 0.75rem;
 }
 
-.puzzle-info-item:last-child {
-  margin-bottom: 0;
-}
-
 .puzzle-info-item strong {
-  color: #1f2937;
+  color: var(--xw-fg-strong);
   margin-right: 0.5rem;
 }
 
-/* Dark mode styles */
-.solver-container.dark-mode .modal-content {
-  background: #2a2a2a;
-  color: #e0e0e0;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-}
+/* Settings ------------------------------------------------------------ */
 
-.solver-container.dark-mode .modal-title {
-  color: #e0e0e0;
-}
-
-.solver-container.dark-mode .modal-message {
-  color: #c0c0c0;
-}
-
-.solver-container.dark-mode .puzzle-info-item strong {
-  color: #e0e0e0;
-}
-
-/* Settings modal styles */
 .settings-content {
   text-align: left;
   padding: 0.5rem 0;
 }
 
-.setting-item {
+.setting-item:not(:last-child) {
   margin-bottom: 1rem;
-}
-
-.setting-item:last-child {
-  margin-bottom: 0;
 }
 
 .setting-label {
@@ -122,7 +111,7 @@
   align-items: center;
   cursor: pointer;
   font-size: 1rem;
-  color: #1f2937;
+  color: var(--xw-fg-strong);
 }
 
 .dark-mode-toggle {
@@ -137,12 +126,12 @@
 }
 
 .dark-mode-toggle::before {
-  content: '';
+  content: "";
   position: absolute;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background-color: white;
+  background-color: #fff;
   top: 2px;
   left: 2px;
   transition: transform 0.2s;
@@ -155,8 +144,4 @@
 
 .dark-mode-toggle:checked::before {
   transform: translateX(20px);
-}
-
-.solver-container.dark-mode .setting-label {
-  color: #e0e0e0;
 }

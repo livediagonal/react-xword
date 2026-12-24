@@ -1,7 +1,10 @@
+import type React from "react";
+import { ClueOrientation, CrosswordState } from "./types/crossword";
+
 export const calculateClueNumbers = (
   grid: boolean[][],
   rows: number,
-  columns: number,
+  columns: number
 ): number[][] => {
   const clueNumbers: number[][] = Array(rows)
     .fill(0)
@@ -36,7 +39,7 @@ export const findWordStart = (
   grid: boolean[][],
   row: number,
   col: number,
-  isHorizontal: boolean,
+  isHorizontal: boolean
 ): [number, number] => {
   if (isHorizontal) {
     while (col > 0 && !grid[row][col - 1]) {
@@ -78,7 +81,7 @@ export const findNextWhiteCell = (
   col: number,
   direction: "left" | "right" | "up" | "down",
   rows: number,
-  columns: number,
+  columns: number
 ): [number, number] | null => {
   let nextRow = row;
   let nextCol = col;
@@ -119,7 +122,7 @@ export const findClueStartCell = (
   clueNumber: number,
   clueNumbers: number[][],
   rows: number,
-  columns: number,
+  columns: number
 ): [number, number] | null => {
   // Find the cell with the given clue number
   for (let row = 0; row < rows; row++) {
@@ -138,7 +141,7 @@ export const findNextClueNumber = (
   grid: boolean[][],
   clueNumbers: number[][],
   rows: number,
-  columns: number,
+  columns: number
 ): number | null => {
   // Get all clue numbers in the current orientation
   const clueNumberList: number[] = [];
@@ -193,7 +196,7 @@ export const findPreviousClueNumber = (
   grid: boolean[][],
   clueNumbers: number[][],
   rows: number,
-  columns: number,
+  columns: number
 ): number | null => {
   // Get all clue numbers in the current orientation
   const clueNumberList: number[] = [];
@@ -253,7 +256,7 @@ export const findFirstEmptyCellInClue = (
   letters: string[][],
   clueNumbers: number[][],
   rows: number,
-  columns: number,
+  columns: number
 ): [number, number] | null => {
   const startCell = findClueStartCell(clueNumber, clueNumbers, rows, columns);
   if (!startCell) return null;
@@ -299,7 +302,7 @@ export const findNextNumericClue = (
   letters: string[][],
   clueNumbers: number[][],
   rows: number,
-  columns: number,
+  columns: number
 ): {
   clueNumber: number;
   orientation: "across" | "down";
@@ -312,7 +315,7 @@ export const findNextNumericClue = (
     grid,
     clueNumbers,
     rows,
-    columns,
+    columns
   );
 
   // Keep searching for a clue with empty cells in the current orientation
@@ -329,7 +332,7 @@ export const findNextNumericClue = (
       letters,
       clueNumbers,
       rows,
-      columns,
+      columns
     );
     if (cell) {
       return {
@@ -345,7 +348,7 @@ export const findNextNumericClue = (
       grid,
       clueNumbers,
       rows,
-      columns,
+      columns
     );
   }
 
@@ -359,7 +362,7 @@ export const findNextNumericClue = (
     grid,
     clueNumbers,
     rows,
-    columns,
+    columns
   );
 
   visitedClues.clear();
@@ -375,7 +378,7 @@ export const findNextNumericClue = (
       letters,
       clueNumbers,
       rows,
-      columns,
+      columns
     );
     if (cell) {
       return {
@@ -391,11 +394,33 @@ export const findNextNumericClue = (
       grid,
       clueNumbers,
       rows,
-      columns,
+      columns
     );
   }
 
   return null;
+};
+
+/**
+ * The last cell of the word that starts at `start` and runs in `orientation`,
+ * i.e. the cell just before the next black square or the grid edge.
+ */
+export const findWordEnd = (
+  grid: boolean[][],
+  start: [number, number],
+  orientation: ClueOrientation,
+  rows: number,
+  columns: number
+): [number, number] => {
+  let [row, col] = start;
+
+  if (orientation === "across") {
+    while (col + 1 < columns && !grid[row][col + 1]) col++;
+  } else {
+    while (row + 1 < rows && !grid[row + 1][col]) row++;
+  }
+
+  return [row, col];
 };
 
 /**
@@ -408,7 +433,7 @@ export const findPreviousNumericClue = (
   grid: boolean[][],
   clueNumbers: number[][],
   rows: number,
-  columns: number,
+  columns: number
 ): {
   clueNumber: number;
   orientation: "across" | "down";
@@ -421,7 +446,7 @@ export const findPreviousNumericClue = (
     grid,
     clueNumbers,
     rows,
-    columns,
+    columns
   );
 
   if (prevInSameOrientation !== null) {
@@ -430,29 +455,13 @@ export const findPreviousNumericClue = (
       prevInSameOrientation,
       clueNumbers,
       rows,
-      columns,
+      columns
     );
     if (startCell) {
-      const [startRow, startCol] = startCell;
-      let lastRow = startRow;
-      let lastCol = startCol;
-
-      if (currentOrientation === "across") {
-        // Move to the last cell of the across clue
-        while (lastCol + 1 < columns && !grid[lastRow][lastCol + 1]) {
-          lastCol++;
-        }
-      } else {
-        // Move to the last cell of the down clue
-        while (lastRow + 1 < rows && !grid[lastRow + 1][lastCol]) {
-          lastRow++;
-        }
-      }
-
       return {
         clueNumber: prevInSameOrientation,
         orientation: currentOrientation,
-        cell: [lastRow, lastCol],
+        cell: findWordEnd(grid, startCell, currentOrientation, rows, columns),
       };
     }
   }
@@ -467,7 +476,7 @@ export const findPreviousNumericClue = (
     grid,
     clueNumbers,
     rows,
-    columns,
+    columns
   );
 
   if (lastInNewOrientation !== null) {
@@ -475,29 +484,13 @@ export const findPreviousNumericClue = (
       lastInNewOrientation,
       clueNumbers,
       rows,
-      columns,
+      columns
     );
     if (startCell) {
-      const [startRow, startCol] = startCell;
-      let lastRow = startRow;
-      let lastCol = startCol;
-
-      if (newOrientation === "across") {
-        // Move to the last cell of the across clue
-        while (lastCol + 1 < columns && !grid[lastRow][lastCol + 1]) {
-          lastCol++;
-        }
-      } else {
-        // Move to the last cell of the down clue
-        while (lastRow + 1 < rows && !grid[lastRow + 1][lastCol]) {
-          lastRow++;
-        }
-      }
-
       return {
         clueNumber: lastInNewOrientation,
         orientation: newOrientation,
-        cell: [lastRow, lastCol],
+        cell: findWordEnd(grid, startCell, newOrientation, rows, columns),
       };
     }
   }
@@ -510,7 +503,7 @@ export const findClueNumberForCell = (
   col: number,
   orientation: "across" | "down",
   grid: boolean[][],
-  clueNumbers: number[][],
+  clueNumbers: number[][]
 ): number | null => {
   // Find the start of the word in the given orientation
   let startRow = row;
@@ -540,7 +533,7 @@ export const isPartOfActiveClue = (
   grid: boolean[][],
   clueNumbers: number[][],
   rows: number,
-  columns: number,
+  columns: number
 ): boolean => {
   if (!activeClueNumber || grid[row][col]) return false;
 
@@ -549,7 +542,7 @@ export const isPartOfActiveClue = (
     activeClueNumber,
     clueNumbers,
     rows,
-    columns,
+    columns
   );
   if (!clueStartCell) return false;
 
@@ -597,7 +590,7 @@ export const findNextCellInWord = (
   col: number,
   orientation: "across" | "down",
   rows: number,
-  columns: number,
+  columns: number
 ): [number, number] | null => {
   if (orientation === "across") {
     // For across clues, move to the right
@@ -619,7 +612,7 @@ export const findPreviousCellInWord = (
   grid: boolean[][],
   row: number,
   col: number,
-  orientation: "across" | "down",
+  orientation: "across" | "down"
 ): [number, number] | null => {
   if (orientation === "across") {
     // For across clues, move to the left
@@ -657,7 +650,7 @@ export const isLastCellInWord = (
   col: number,
   orientation: "across" | "down",
   rows: number,
-  columns: number,
+  columns: number
 ): boolean => {
   if (orientation === "across") {
     // For across clues, check if the next cell to the right is a black cell or edge
@@ -668,12 +661,52 @@ export const isLastCellInWord = (
   }
 };
 
+/**
+ * Returns `crosswordState` switched to `orientation`, re-resolving the active
+ * clue number for the cell the cursor is on.
+ *
+ * A cell usually belongs to both an across and a down clue, so switching
+ * direction means looking up the clue that starts the word running the new way.
+ * If the cell has no clue in that direction we keep whichever clue it does have
+ * rather than leaving the selection empty.
+ */
+export const withOrientation = (
+  crosswordState: CrosswordState,
+  orientation: ClueOrientation
+): CrosswordState => {
+  const newState: CrosswordState = {
+    ...crosswordState,
+    clueOrientation: orientation,
+  };
+
+  if (!crosswordState.activeCell) return newState;
+
+  const { grid, rows, columns } = crosswordState;
+  const [row, col] = crosswordState.activeCell;
+  const clueNumbers = calculateClueNumbers(grid, rows, columns);
+
+  const [acrossRow, acrossCol] = findWordStart(grid, row, col, true);
+  const [downRow, downCol] = findWordStart(grid, row, col, false);
+  const acrossClue = clueNumbers[acrossRow][acrossCol];
+  const downClue = clueNumbers[downRow][downCol];
+
+  const preferred = orientation === "across" ? acrossClue : downClue;
+  const fallback = orientation === "across" ? downClue : acrossClue;
+
+  newState.activeClueNumber =
+    preferred > 0 ? preferred : fallback > 0 ? fallback : null;
+
+  return newState;
+};
+
 export interface NavigateToClueAndCellParams {
   clueNumber: number;
   orientation: "across" | "down";
   cell: [number, number] | null;
-  crosswordState: any; // We'll use any to avoid circular imports
-  setCrosswordState: (state: any) => void;
+  crosswordState: CrosswordState;
+  setCrosswordState: React.Dispatch<
+    React.SetStateAction<CrosswordState | null>
+  >;
 }
 
 export const navigateToClueAndCell = ({
@@ -693,8 +726,10 @@ export const navigateToClueAndCell = ({
 };
 
 export interface HandleNextClueParams {
-  crosswordState: any;
-  setCrosswordState: (state: any) => void;
+  crosswordState: CrosswordState;
+  setCrosswordState: React.Dispatch<
+    React.SetStateAction<CrosswordState | null>
+  >;
 }
 
 /**
@@ -723,18 +758,18 @@ export const handleNextClue = ({
   // Helper function to check if a clue has any empty cells
   const hasEmptyCells = (
     clueNumber: number,
-    orientation: "across" | "down",
+    orientation: "across" | "down"
   ): boolean => {
     const clueNumbers = calculateClueNumbers(
       crosswordState.grid,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     const startCell = findClueStartCell(
       clueNumber,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     if (!startCell) return false;
 
@@ -756,12 +791,12 @@ export const handleNextClue = ({
   // Helper function to find the next clue with empty cells
   const findNextClueWithEmptyCells = (
     startClueNumber: number | null,
-    orientation: "across" | "down",
+    orientation: "across" | "down"
   ): number | null => {
     const clueNumbers = calculateClueNumbers(
       crosswordState.grid,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     let nextClueNumber = findNextClueNumber(
       startClueNumber,
@@ -769,7 +804,7 @@ export const handleNextClue = ({
       crosswordState.grid,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
 
     // Keep track of visited clues to prevent infinite loops
@@ -784,7 +819,7 @@ export const handleNextClue = ({
         crosswordState.grid,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
     }
     return null;
@@ -793,7 +828,7 @@ export const handleNextClue = ({
   // First try to find a clue with empty cells in the current orientation
   let nextClueNumber = findNextClueWithEmptyCells(
     currentClueNumber,
-    currentOrientation,
+    currentOrientation
   );
 
   // If no clues with empty cells in current orientation, try the other orientation
@@ -807,13 +842,13 @@ export const handleNextClue = ({
       const clueNumbers = calculateClueNumbers(
         crosswordState.grid,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       const startCell = findClueStartCell(
         nextClueNumber,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       const firstEmptyCell = findFirstEmptyCellInClue(
         nextClueNumber,
@@ -822,7 +857,7 @@ export const handleNextClue = ({
         crosswordState.letters,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       navigateToClueAndCell({
         clueNumber: nextClueNumber,
@@ -840,13 +875,13 @@ export const handleNextClue = ({
     const clueNumbers = calculateClueNumbers(
       crosswordState.grid,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     const startCell = findClueStartCell(
       nextClueNumber,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     const firstEmptyCell = findFirstEmptyCellInClue(
       nextClueNumber,
@@ -855,7 +890,7 @@ export const handleNextClue = ({
       crosswordState.letters,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     navigateToClueAndCell({
       clueNumber: nextClueNumber,
@@ -871,7 +906,7 @@ export const handleNextClue = ({
   const clueNumbers = calculateClueNumbers(
     crosswordState.grid,
     crosswordState.rows,
-    crosswordState.columns,
+    crosswordState.columns
   );
   nextClueNumber = findNextClueNumber(
     currentClueNumber,
@@ -879,7 +914,7 @@ export const handleNextClue = ({
     crosswordState.grid,
     clueNumbers,
     crosswordState.rows,
-    crosswordState.columns,
+    crosswordState.columns
   );
 
   if (nextClueNumber) {
@@ -888,7 +923,7 @@ export const handleNextClue = ({
       nextClueNumber,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     // Find the first empty cell in the next clue
     const firstEmptyCell = findFirstEmptyCellInClue(
@@ -898,7 +933,7 @@ export const handleNextClue = ({
       crosswordState.letters,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     // Navigate to the next clue
     navigateToClueAndCell({
@@ -917,7 +952,7 @@ export const handleNextClue = ({
       crosswordState.grid,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
 
     if (firstClueNumber) {
@@ -925,7 +960,7 @@ export const handleNextClue = ({
         firstClueNumber,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       const firstEmptyCell = findFirstEmptyCellInClue(
         firstClueNumber,
@@ -934,7 +969,7 @@ export const handleNextClue = ({
         crosswordState.letters,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       navigateToClueAndCell({
         clueNumber: firstClueNumber,
@@ -948,8 +983,10 @@ export const handleNextClue = ({
 };
 
 export interface HandlePreviousClueParams {
-  crosswordState: any;
-  setCrosswordState: (state: any) => void;
+  crosswordState: CrosswordState;
+  setCrosswordState: React.Dispatch<
+    React.SetStateAction<CrosswordState | null>
+  >;
 }
 
 /**
@@ -978,18 +1015,18 @@ export const handlePreviousClue = ({
   // Helper function to check if a clue has any empty cells
   const hasEmptyCells = (
     clueNumber: number,
-    orientation: "across" | "down",
+    orientation: "across" | "down"
   ): boolean => {
     const clueNumbers = calculateClueNumbers(
       crosswordState.grid,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     const startCell = findClueStartCell(
       clueNumber,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     if (!startCell) return false;
 
@@ -1011,12 +1048,12 @@ export const handlePreviousClue = ({
   // Helper function to find the previous clue with empty cells
   const findPreviousClueWithEmptyCells = (
     startClueNumber: number | null,
-    orientation: "across" | "down",
+    orientation: "across" | "down"
   ): number | null => {
     const clueNumbers = calculateClueNumbers(
       crosswordState.grid,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     let prevClueNumber = findPreviousClueNumber(
       startClueNumber,
@@ -1024,7 +1061,7 @@ export const handlePreviousClue = ({
       crosswordState.grid,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
 
     // Keep track of visited clues to prevent infinite loops
@@ -1039,7 +1076,7 @@ export const handlePreviousClue = ({
         crosswordState.grid,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
     }
     return null;
@@ -1048,7 +1085,7 @@ export const handlePreviousClue = ({
   // First try to find a clue with empty cells in the current orientation (moving backwards)
   let prevClueNumber = findPreviousClueWithEmptyCells(
     currentClueNumber,
-    currentOrientation,
+    currentOrientation
   );
 
   // If no clues with empty cells in current orientation, try the other orientation (from the end)
@@ -1062,13 +1099,13 @@ export const handlePreviousClue = ({
       const clueNumbers = calculateClueNumbers(
         crosswordState.grid,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       const startCell = findClueStartCell(
         prevClueNumber,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       const firstEmptyCell = findFirstEmptyCellInClue(
         prevClueNumber,
@@ -1077,7 +1114,7 @@ export const handlePreviousClue = ({
         crosswordState.letters,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       navigateToClueAndCell({
         clueNumber: prevClueNumber,
@@ -1095,13 +1132,13 @@ export const handlePreviousClue = ({
     const clueNumbers = calculateClueNumbers(
       crosswordState.grid,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     const startCell = findClueStartCell(
       prevClueNumber,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     const firstEmptyCell = findFirstEmptyCellInClue(
       prevClueNumber,
@@ -1110,7 +1147,7 @@ export const handlePreviousClue = ({
       crosswordState.letters,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     navigateToClueAndCell({
       clueNumber: prevClueNumber,
@@ -1126,7 +1163,7 @@ export const handlePreviousClue = ({
   const clueNumbers = calculateClueNumbers(
     crosswordState.grid,
     crosswordState.rows,
-    crosswordState.columns,
+    crosswordState.columns
   );
   prevClueNumber = findPreviousClueNumber(
     currentClueNumber,
@@ -1134,7 +1171,7 @@ export const handlePreviousClue = ({
     crosswordState.grid,
     clueNumbers,
     crosswordState.rows,
-    crosswordState.columns,
+    crosswordState.columns
   );
 
   if (prevClueNumber) {
@@ -1143,7 +1180,7 @@ export const handlePreviousClue = ({
       prevClueNumber,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     // Find the first empty cell in the previous clue
     const firstEmptyCell = findFirstEmptyCellInClue(
@@ -1153,7 +1190,7 @@ export const handlePreviousClue = ({
       crosswordState.letters,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
     // Navigate to the previous clue
     navigateToClueAndCell({
@@ -1172,7 +1209,7 @@ export const handlePreviousClue = ({
       crosswordState.grid,
       clueNumbers,
       crosswordState.rows,
-      crosswordState.columns,
+      crosswordState.columns
     );
 
     if (lastClueNumber) {
@@ -1180,7 +1217,7 @@ export const handlePreviousClue = ({
         lastClueNumber,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       const firstEmptyCell = findFirstEmptyCellInClue(
         lastClueNumber,
@@ -1189,7 +1226,7 @@ export const handlePreviousClue = ({
         crosswordState.letters,
         clueNumbers,
         crosswordState.rows,
-        crosswordState.columns,
+        crosswordState.columns
       );
       navigateToClueAndCell({
         clueNumber: lastClueNumber,
@@ -1223,7 +1260,7 @@ export const handleTabNavigation = (params: HandleNextClueParams): void => {
  * @param params - Navigation parameters including crossword state and setter
  */
 export const handleShiftTabNavigation = (
-  params: HandlePreviousClueParams,
+  params: HandlePreviousClueParams
 ): void => {
   handlePreviousClue(params);
 };
@@ -1260,14 +1297,14 @@ export const analyzeCurrentWord = (
   col: number,
   orientation: "across" | "down",
   rows: number,
-  columns: number,
+  columns: number
 ): WordAnalysis => {
   // Find the start of the current word
   const [startRow, startCol] = findWordStart(
     grid,
     row,
     col,
-    orientation === "across",
+    orientation === "across"
   );
 
   let isComplete = true;
@@ -1343,127 +1380,83 @@ export const analyzeCurrentWord = (
 };
 
 /**
- * Handles letter input navigation for incomplete words.
+ * Decides where the cursor goes after a letter is typed into (row, col).
  *
- * @param wasEmpty - Whether the cell was empty before typing
- * @param nextEmptyCell - Next empty cell in the word (if any)
- * @returns Navigation target: "next-cell", "next-empty", or "stay"
- */
-export const determineIncompleteWordNavigation = (
-  wasEmpty: boolean,
-  nextEmptyCell: [number, number] | null,
-): "next-cell" | "next-empty" | "stay" => {
-  if (!wasEmpty) {
-    // Editing a filled cell in incomplete word - move to next cell
-    return "next-cell";
-  } else if (nextEmptyCell) {
-    // Filling empty cell in incomplete word - jump to next empty cell
-    return "next-empty";
-  } else {
-    // Fallback
-    return "stay";
-  }
-};
-
-/**
- * NAVIGATION EXECUTION UTILITIES
+ * This mirrors how the NYT crossword behaves on mobile. The rules, in order:
  *
- * These functions execute navigation decisions consistently.
+ * 1. Typing the letter that *completes* the word jumps to the next clue that
+ *    still has blanks. This is the payoff case — finish a word, get moved on.
+ *
+ * 2. Otherwise the cursor advances within the word:
+ *    - into a blank you just filled, we skip ahead to the next blank in the
+ *      word (wrapping to its start), so partially-filled words fill in without
+ *      the cursor stopping on letters that are already there;
+ *    - overwriting a letter that was already there just steps one cell right or
+ *      down, because you are correcting, not filling.
+ *
+ * 3. If there is no cell to advance to — the cursor was on the *last* cell of
+ *    the word — we fall off the end rather than sitting there:
+ *    - if the word is full, go to the next clue with blanks (rule 1's target);
+ *    - if it still has blanks, wrap back to the first one.
+ *
+ * Rule 3 is the case that used to be missing. Editing the final tile of a piece
+ * of fill left the cursor parked on it, so finishing a word by correcting its
+ * last letter did not advance and neither did overwriting the end of a word
+ * that was already full.
  */
+export type LetterAdvance =
+  | { kind: "cell"; cell: [number, number] }
+  | { kind: "clue" }
+  | { kind: "stay" };
 
-export interface NavigationParams {
-  crosswordState: any;
-  setCrosswordState: (state: any) => void;
-  newLetters: string[][];
-  validatedCells: (boolean | undefined)[][];
-  setValidatedCells: (cells: (boolean | undefined)[][]) => void;
+export const decideLetterAdvance = ({
+  grid,
+  letters,
+  row,
+  col,
+  orientation,
+  rows,
+  columns,
+  wasEmpty,
+}: {
+  /** Grid mask: true = black cell. */
+  grid: boolean[][];
+  /** Letter state *after* the keystroke has been applied. */
+  letters: string[][];
   row: number;
   col: number;
-}
-
-/**
- * Executes a navigation decision after letter input.
- *
- * @param decision - The navigation decision to execute
- * @param params - Navigation parameters and state setters
- * @param analysis - Word analysis result (for next-empty navigation)
- */
-export const executeLetterInputNavigation = (
-  decision: "next-clue" | "next-cell" | "next-empty" | "stay",
-  params: NavigationParams,
-  analysis?: WordAnalysis,
-): void => {
-  const {
-    crosswordState,
-    setCrosswordState,
-    newLetters,
-    validatedCells,
-    setValidatedCells,
+  orientation: ClueOrientation;
+  rows: number;
+  columns: number;
+  /** Whether the typed-into cell was blank before the keystroke. */
+  wasEmpty: boolean;
+}): LetterAdvance => {
+  const analysis = analyzeCurrentWord(
+    grid,
+    letters,
     row,
     col,
-  } = params;
+    orientation,
+    rows,
+    columns
+  );
 
-  switch (decision) {
-    case "next-clue":
-      setCrosswordState({
-        ...crosswordState,
-        letters: newLetters,
-        activeCell: [row, col],
-      });
-      setValidatedCells(validatedCells);
+  // Rule 1: this keystroke finished the word.
+  if (analysis.isComplete && wasEmpty) return { kind: "clue" };
 
-      // Use the smart next clue navigation
-      handleNextClue({
-        crosswordState: { ...crosswordState, letters: newLetters },
-        setCrosswordState,
-      });
-      break;
+  // Rule 2: step forward inside the word.
+  const target = wasEmpty
+    ? analysis.nextEmptyCell ||
+      findNextCellInWord(grid, row, col, orientation, rows, columns)
+    : findNextCellInWord(grid, row, col, orientation, rows, columns);
 
-    case "next-cell": {
-      const nextCell = findNextCellInWord(
-        crosswordState.grid,
-        row,
-        col,
-        crosswordState.clueOrientation,
-        crosswordState.rows,
-        crosswordState.columns,
-      );
-      setCrosswordState({
-        ...crosswordState,
-        letters: newLetters,
-        activeCell: nextCell || [row, col],
-      });
-      setValidatedCells(validatedCells);
-      break;
-    }
+  if (target) return { kind: "cell", cell: target };
 
-    case "next-empty":
-      if (analysis?.nextEmptyCell) {
-        setCrosswordState({
-          ...crosswordState,
-          letters: newLetters,
-          activeCell: analysis.nextEmptyCell,
-        });
-      } else {
-        setCrosswordState({
-          ...crosswordState,
-          letters: newLetters,
-          activeCell: [row, col],
-        });
-      }
-      setValidatedCells(validatedCells);
-      break;
-
-    case "stay":
-    default:
-      setCrosswordState({
-        ...crosswordState,
-        letters: newLetters,
-        activeCell: [row, col],
-      });
-      setValidatedCells(validatedCells);
-      break;
-  }
+  // Rule 3: nowhere left to go inside the word.
+  if (analysis.isComplete) return { kind: "clue" };
+  return analysis.nextEmptyCell
+    ? { kind: "cell", cell: analysis.nextEmptyCell }
+    : { kind: "stay" };
 };
 
 /**
@@ -1479,7 +1472,8 @@ export interface LetterChangeResult {
   newActiveCell: [number, number] | null;
   actions: Array<{
     type: "SET_STATE" | "HANDLE_NEXT_CLUE" | "CHECK_COMPLETION" | "SHOW_ERROR";
-    payload?: any;
+    /** Merged into the crossword state by the consumer of the action. */
+    payload?: Partial<CrosswordState>;
   }>;
 }
 
@@ -1502,16 +1496,23 @@ export interface LetterChangeInput {
  * This is a pure function that handles all letter change logic without React dependencies.
  * It can be used by any component or even non-React code.
  *
- * IMPROVED DELETION BEHAVIOR:
- * 1. Filled cell + delete: Clear current cell, don't move
- * 2. Empty cell + delete (not at word start): Move back one cell in word and clear it
- * 3. Empty cell + delete (at word start): Jump to last cell of previous incomplete answer and clear it
+ * Typing a letter advances the cursor per {@link decideLetterAdvance}.
+ *
+ * Deleting (an empty `letter`) mirrors NYT mobile's backspace:
+ * 1. On a filled cell: clear it and stay put, so the next backspace deletes
+ *    backwards from here.
+ * 2. On a blank cell mid-word: step back one cell and clear that.
+ * 3. On a blank cell at the *start* of a word: jump to the last cell of the
+ *    previous clue and clear that, so backspace walks backwards out of a word
+ *    the same way typing walks forwards out of one. Unlike forward navigation
+ *    this does not skip full clues — you are deleting, so a full clue is
+ *    exactly what you are most likely aiming at.
  *
  * @param input - All the input parameters needed for letter handling
  * @returns Result containing new state and actions to perform
  */
 export const processLetterChange = (
-  input: LetterChangeInput,
+  input: LetterChangeInput
 ): LetterChangeResult | null => {
   const {
     grid,
@@ -1545,92 +1546,44 @@ export const processLetterChange = (
     // LETTER INPUT: Always check for puzzle completion when entering a letter
     actions.push({ type: "CHECK_COMPLETION" });
 
-    // Analyze word and determine navigation
-    const analysis = analyzeCurrentWord(
+    const advance = decideLetterAdvance({
       grid,
-      newLetters,
+      letters: newLetters,
       row,
       col,
-      clueOrientation,
+      orientation: clueOrientation,
       rows,
       columns,
-    );
+      wasEmpty,
+    });
 
-    if (analysis.isComplete) {
-      // Determine and execute navigation for completed word
-      // If cell was empty, word just became complete -> jump to next clue
-      // If cell was filled, word was already complete -> just move to next cell
-      const decision = wasEmpty ? "next-clue" : "next-cell";
-
-      switch (decision) {
-        case "next-clue": {
-          // Jump to next numeric clue with wrapping and orientation switching
-          if (activeClueNumber) {
-            const clueNumbers = calculateClueNumbers(grid, rows, columns);
-            const nextClueInfo = findNextNumericClue(
-              activeClueNumber,
-              clueOrientation,
-              grid,
-              newLetters,
-              clueNumbers,
-              rows,
-              columns,
-            );
-
-            if (nextClueInfo) {
-              newActiveCell = nextClueInfo.cell;
-              actions.push({
-                type: "SET_STATE",
-                payload: {
-                  activeClueNumber: nextClueInfo.clueNumber,
-                  clueOrientation: nextClueInfo.orientation,
-                },
-              });
-            }
-          }
-          break;
-        }
-        case "next-cell": {
-          const nextCell = findNextCellInWord(
-            grid,
-            row,
-            col,
-            clueOrientation,
-            rows,
-            columns,
-          );
-          newActiveCell = nextCell || [row, col];
-          break;
-        }
-      }
-    } else {
-      // Word is not complete - determine navigation for incomplete word
-      const decision = determineIncompleteWordNavigation(
-        wasEmpty,
-        analysis.nextEmptyCell,
+    if (advance.kind === "cell") {
+      newActiveCell = advance.cell;
+    } else if (advance.kind === "clue" && activeClueNumber) {
+      // Next clue in numeric order that still has blanks, wrapping into the
+      // other orientation once this one is exhausted.
+      const clueNumbers = calculateClueNumbers(grid, rows, columns);
+      const nextClueInfo = findNextNumericClue(
+        activeClueNumber,
+        clueOrientation,
+        grid,
+        newLetters,
+        clueNumbers,
+        rows,
+        columns
       );
 
-      switch (decision) {
-        case "next-cell": {
-          const nextCell = findNextCellInWord(
-            grid,
-            row,
-            col,
-            clueOrientation,
-            rows,
-            columns,
-          );
-          newActiveCell = nextCell || [row, col];
-          break;
-        }
-        case "next-empty":
-          newActiveCell = analysis.nextEmptyCell || [row, col];
-          break;
-        case "stay":
-        default:
-          newActiveCell = [row, col];
-          break;
+      if (nextClueInfo) {
+        newActiveCell = nextClueInfo.cell;
+        actions.push({
+          type: "SET_STATE",
+          payload: {
+            activeClueNumber: nextClueInfo.clueNumber,
+            clueOrientation: nextClueInfo.orientation,
+          },
+        });
       }
+      // No clue with blanks left: the puzzle is full, so stay put.
     }
   } else {
     // LETTER DELETION: Handle backspace/delete with improved behavior
@@ -1651,7 +1604,7 @@ export const processLetterChange = (
             grid,
             clueNumbers,
             rows,
-            columns,
+            columns
           );
 
           if (prevClueInfo) {
@@ -1684,7 +1637,7 @@ export const processLetterChange = (
           grid,
           row,
           col,
-          clueOrientation,
+          clueOrientation
         );
 
         if (prevCell) {
@@ -1730,7 +1683,7 @@ export const processLetterChange = (
  */
 export const isPuzzleComplete = (
   grid: boolean[][],
-  letters: string[][],
+  letters: string[][]
 ): boolean => {
   for (let row = 0; row < grid.length; row++) {
     for (let col = 0; col < grid[row].length; col++) {
@@ -1749,7 +1702,7 @@ export const isPuzzleComplete = (
 export const areAllAnswersCorrect = (
   grid: boolean[][],
   letters: string[][],
-  solution: string[][] | null,
+  solution: string[][] | null
 ): boolean => {
   if (!solution) return false;
 
@@ -1775,7 +1728,7 @@ export const isStartOfWord = (
   grid: boolean[][],
   row: number,
   col: number,
-  orientation: "across" | "down",
+  orientation: "across" | "down"
 ): boolean => {
   if (orientation === "across") {
     return col === 0 || grid[row][col - 1];

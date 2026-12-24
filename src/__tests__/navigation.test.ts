@@ -50,7 +50,7 @@ describe("Navigation Functions - Bug Fix Tests", () => {
         letters,
         clueNumbers,
         5,
-        6,
+        6
       );
 
       expect(result).not.toBeNull();
@@ -75,7 +75,7 @@ describe("Navigation Functions - Bug Fix Tests", () => {
         letters,
         clueNumbers,
         5,
-        6,
+        6
       );
 
       expect(result).not.toBeNull();
@@ -111,7 +111,7 @@ describe("Navigation Functions - Bug Fix Tests", () => {
         letters,
         clueNumbers,
         5,
-        6,
+        6
       );
 
       expect(result).not.toBeNull();
@@ -137,7 +137,7 @@ describe("Navigation Functions - Bug Fix Tests", () => {
         letters,
         clueNumbers,
         5,
-        6,
+        6
       );
 
       expect(result).not.toBeNull();
@@ -165,7 +165,7 @@ describe("Navigation Functions - Bug Fix Tests", () => {
         letters,
         clueNumbers,
         5,
-        6,
+        6
       );
 
       expect(result).toBeNull();
@@ -188,7 +188,7 @@ describe("Navigation Functions - Bug Fix Tests", () => {
         letters,
         clueNumbers,
         5,
-        6,
+        6
       );
 
       expect(result).toEqual([0, 1]);

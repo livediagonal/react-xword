@@ -113,12 +113,12 @@ export const useCrosswordLetterHandler = ({
           const allCorrect = areAllAnswersCorrect(
             finalState.grid,
             newLetters,
-            solution,
+            solution
           );
           if (allCorrect) {
             // Convert letters to (string | null)[][] format and pass to completion
             const completedGrid: (string | null)[][] = newLetters.map((row) =>
-              row.map((cell) => (cell === "" ? null : cell)),
+              row.map((cell) => (cell === "" ? null : cell))
             );
             onPuzzleComplete!(completedGrid);
           } else {
@@ -143,7 +143,7 @@ export const useCrosswordLetterHandler = ({
       solution,
       onPuzzleComplete,
       onShowError,
-    ],
+    ]
   );
 
   return { handleLetterChange };

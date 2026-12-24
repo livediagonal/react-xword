@@ -3,17 +3,14 @@ import CrosswordGrid from "./CrosswordGrid";
 import { CrosswordState } from "../types/crossword";
 import { IPuzPuzzle } from "../types/ipuz";
 import Modal from "./Modal";
+import "../styles/tokens.css";
 import "../styles/CrosswordSolver.css";
 import VirtualKeyboard from "./VirtualKeyboard";
 import Toast from "./Toast";
-import {
-  calculateClueNumbers,
-  findFirstValidCell,
-  findClueStartCell,
-  findFirstEmptyCellInClue,
-  navigateToClueAndCell,
-  findWordStart,
-} from "../utils";
+import Confetti from "./Confetti";
+import ClueList from "./ClueList";
+import { useIsTouchLayout } from "../hooks/useIsTouchLayout";
+import { findFirstValidCell, findWordStart } from "../utils";
 
 interface CrosswordSolverProps {
   /** The puzzle data in IPuz format */
@@ -33,6 +30,12 @@ interface CrosswordSolverProps {
    * Optional callback function that will be called when the user starts the puzzle (dismisses the splash modal).
    * Can optionally return a timestamp string (e.g., from SQLite's CURRENT_TIMESTAMP) to be used as the timer start time.
    * If no timestamp is returned, the timer will start from when the callback completes.
+   *
+   * The splash screen stays up until this settles, so the grid never becomes
+   * typeable before whatever the host does here has finished. Throw to say the
+   * puzzle could not be started: the splash remains, the error message is shown
+   * on it, and the button offers another try. The thrown message is displayed if
+   * it has one.
    */
   onStart?: () => void | string | Promise<void | string>;
   /**
@@ -49,6 +52,22 @@ interface CrosswordSolverProps {
    * The description to display in the splash modal.
    */
   splashDescription?: string | React.ReactNode;
+
+  /**
+   * Dark mode state. The solver renders what it is told and owns none of this:
+   * the toggle lives in the host app, next to its other display settings.
+   */
+  darkMode?: boolean;
+
+  /**
+   * The recorded solve time in milliseconds, for a puzzle that is already
+   * complete when it loads.
+   *
+   * The timer measures from when solving started, so reopening a finished
+   * puzzle has nothing to measure from and shows 0:00. Given this, it shows the
+   * time actually achieved instead.
+   */
+  completionTimeMs?: number | null;
 }
 
 const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
@@ -59,15 +78,10 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
   isComplete,
   splashTitle,
   splashDescription,
+  darkMode,
+  completionTimeMs,
 }) => {
-  // Initialize dark mode from localStorage (defaults to true)
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
-    const stored = localStorage.getItem("xword-dark-mode");
-    if (stored !== null) {
-      return stored === "true";
-    }
-    return true; // Default to dark mode
-  });
+  const isDarkMode = darkMode ?? false;
 
   const [solution, setSolution] = useState<string[][] | null>(null);
   const [validatedCells, setValidatedCells] = useState<
@@ -77,14 +91,21 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [showErrorToast, setShowErrorToast] = useState(false);
   const [showSplashModal, setShowSplashModal] = useState(true);
+  const [isStarting, setIsStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  /*
+   * Mirrors isStarting for the guard in the splash handler, which needs to
+   * reject a second Enter or overlay click within the same tick — before any
+   * state update from the first has been applied.
+   */
+  const isStartingRef = useRef(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [hasCompleted, setHasCompleted] = useState(false);
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
-  const [useMobileKeyboard, setUseMobileKeyboard] = useState(false);
+  const useMobileKeyboard = useIsTouchLayout();
   const [crosswordState, setCrosswordState] = useState<CrosswordState | null>(
-    null,
+    null
   );
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const startTimeRef = useRef<number | null>(null);
@@ -97,16 +118,6 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
   const actionsMenuRef = useRef<HTMLDivElement>(null);
   const actionsToggleRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // Persist dark mode preference to localStorage
-  useEffect(() => {
-    localStorage.setItem("xword-dark-mode", String(isDarkMode));
-  }, [isDarkMode]);
-
-  // Toggle dark mode handler
-  const toggleDarkMode = () => {
-    setIsDarkMode((prev) => !prev);
-  };
 
   // Add click outside handler
   useEffect(() => {
@@ -127,25 +138,25 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
     };
   }, []);
 
-  // Detect mobile devices on mount and set keyboard mode
+  /*
+   * Tapping a cell must not zoom the page. This is the only place the solver
+   * touches the viewport meta tag; it restores whatever the host had on unmount
+   * so an embedded solver doesn't permanently disable zoom for the whole app.
+   */
   useEffect(() => {
-    const isMobile = window.innerWidth <= 767;
-    setUseMobileKeyboard(isMobile);
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) return;
 
-    // Add meta viewport tag to prevent zooming
-    const existingViewport = document.querySelector('meta[name="viewport"]');
-    if (existingViewport) {
-      existingViewport.setAttribute(
-        "content",
-        "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no",
-      );
-    } else {
-      const viewportMeta = document.createElement("meta");
-      viewportMeta.name = "viewport";
-      viewportMeta.content =
-        "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
-      document.getElementsByTagName("head")[0].appendChild(viewportMeta);
-    }
+    const original = meta.getAttribute("content");
+    meta.setAttribute(
+      "content",
+      "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    );
+
+    return () => {
+      if (original === null) meta.removeAttribute("content");
+      else meta.setAttribute("content", original);
+    };
   }, []);
 
   // Timer effect - just triggers re-renders when running
@@ -196,7 +207,7 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
             }
             // Everything else (including 0, null, and cells with numbers) is a white square
             return false;
-          }),
+          })
         );
 
         // Process the solution data
@@ -262,7 +273,7 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
             .map(() => Array(width).fill("")),
           validatedCells: null,
           clueOrientation: "across",
-          activeClueNumber: clues.Across[0]?.[0] ?? 1,
+          activeClueNumber: clues?.Across?.[0]?.[0] ?? 1,
           activeCell: firstCell,
           clues: processedClues,
           clueText: "",
@@ -279,7 +290,7 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
             // Add a small delay to ensure the grid is fully rendered before focusing
             setTimeout(() => {
               const cellElement = document.querySelector(
-                `[data-row="${row}"][data-col="${col}"]`,
+                `[data-row="${row}"][data-col="${col}"]`
               ) as HTMLElement;
               if (cellElement) {
                 cellElement.focus();
@@ -339,31 +350,9 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
     }
   }, [crosswordState?.activeClueNumber, crosswordState?.clueOrientation]);
 
-  // Add effect to handle clue highlighting when active clue changes
-  useEffect(() => {
-    if (!crosswordState) return;
-
-    const activeClueEl = document.querySelector(".solver-active-clue");
-    if (!activeClueEl) return;
-
-    // Add clue-changed class
-    activeClueEl.classList.add("clue-changed");
-
-    // Remove the class after animation completes
-    const timeout = setTimeout(() => {
-      activeClueEl.classList.remove("clue-changed");
-    }, 1000);
-
-    return () => clearTimeout(timeout);
-  }, [crosswordState?.activeClueNumber, crosswordState?.clueOrientation]);
-
   // Function to check a single answer
   const checkAnswer = () => {
-    console.log("checkAnswer called");
-    if (!crosswordState || !solution) {
-      console.log("Missing state or solution:", { crosswordState, solution });
-      return;
-    }
+    if (!crosswordState || !solution) return;
 
     const newValidatedCells = validatedCells
       ? validatedCells.map((row) => [...row])
@@ -376,56 +365,26 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
     if (crosswordState.activeClueNumber && crosswordState.activeCell) {
       const [row, col] = crosswordState.activeCell;
       const orientation = crosswordState.clueOrientation;
-      console.log("Checking word:", { row, col, orientation });
+      const isAcross = orientation === "across";
 
-      // Find the start of the current word
+      // Walk the current word from its start until the next black cell
       const [startRow, startCol] = findWordStart(
         crosswordState.grid,
         row,
         col,
-        orientation === "across",
+        isAcross
       );
-      console.log("Word start:", { startRow, startCol });
+      const limit = isAcross ? crosswordState.columns : crosswordState.rows;
 
-      // Check each cell in the word
-      if (orientation === "across") {
-        for (let c = startCol; c < crosswordState.columns; c++) {
-          if (crosswordState.grid[startRow][c]) break; // Stop at black cell
+      for (let i = isAcross ? startCol : startRow; i < limit; i++) {
+        const [r, c] = isAcross ? [startRow, i] : [i, startCol];
+        if (crosswordState.grid[r][c]) break;
 
-          const isCorrect =
-            newLetters[startRow][c].toUpperCase() ===
-            solution[startRow][c].toUpperCase();
-          console.log("Checking cell:", {
-            row: startRow,
-            col: c,
-            letter: newLetters[startRow][c],
-            solution: solution[startRow][c],
-            isCorrect,
-          });
-          // Mark the cell as validated (true if correct, false if incorrect)
-          newValidatedCells[startRow][c] = isCorrect;
-        }
-      } else {
-        for (let r = startRow; r < crosswordState.rows; r++) {
-          if (crosswordState.grid[r][startCol]) break; // Stop at black cell
-
-          const isCorrect =
-            newLetters[r][startCol].toUpperCase() ===
-            solution[r][startCol].toUpperCase();
-          console.log("Checking cell:", {
-            row: r,
-            col: startCol,
-            letter: newLetters[r][startCol],
-            solution: solution[r][startCol],
-            isCorrect,
-          });
-          // Mark the cell as validated (true if correct, false if incorrect)
-          newValidatedCells[r][startCol] = isCorrect;
-        }
+        newValidatedCells[r][c] =
+          newLetters[r][c].toUpperCase() === solution[r][c].toUpperCase();
       }
     }
 
-    console.log("Setting validated cells:", newValidatedCells);
     setValidatedCells(newValidatedCells);
     setIsActionsMenuOpen(false); // Close the actions menu
   };
@@ -501,9 +460,9 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
       setValidatedCells((prev) =>
         prev && crosswordState
           ? crosswordState.grid.map((row) =>
-              row.map((cell) => (!cell ? true : undefined)),
+              row.map((cell) => (!cell ? true : undefined))
             )
-          : prev,
+          : prev
       );
     }
   }, [isComplete, solution]);
@@ -525,141 +484,23 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
       className={`solver-container ${isDarkMode ? "dark-mode" : ""}`}
       ref={containerRef}
     >
-      {showConfetti && (
-        <div className="confetti-container">
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-          <div className="confetti"></div>
-        </div>
-      )}
+      {showConfetti && <Confetti />}
       <div className="solver-content">
         {/* Only show clues list if not using the mobile keyboard */}
         {!useMobileKeyboard && (
           <div className="solver-clues-container">
-            <div className="solver-clue-section">
-              <h3>Across</h3>
-              <div className="solver-clue-list" ref={acrossClueListRef}>
-                {Object.entries(crosswordState.clues.Across).map(
-                  ([number, text]) => (
-                    <div
-                      key={`across-${number}`}
-                      id={`across-${number}`}
-                      className={`solver-clue-item ${
-                        crosswordState.activeClueNumber === parseInt(number) &&
-                        crosswordState.clueOrientation === "across"
-                          ? "active"
-                          : ""
-                      }`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        const cellNumber = parseInt(number);
-                        const clueNumbers = calculateClueNumbers(
-                          crosswordState.grid,
-                          crosswordState.rows,
-                          crosswordState.columns,
-                        );
-                        const startCell = findClueStartCell(
-                          cellNumber,
-                          clueNumbers,
-                          crosswordState.rows,
-                          crosswordState.columns,
-                        );
-                        const firstEmptyCell = findFirstEmptyCellInClue(
-                          cellNumber,
-                          "across",
-                          crosswordState.grid,
-                          crosswordState.letters,
-                          clueNumbers,
-                          crosswordState.rows,
-                          crosswordState.columns,
-                        );
-                        navigateToClueAndCell({
-                          clueNumber: cellNumber,
-                          orientation: "across",
-                          cell: firstEmptyCell || startCell,
-                          crosswordState,
-                          setCrosswordState,
-                        });
-                      }}
-                    >
-                      <span className="solver-clue-number">{number}.</span>{" "}
-                      {text}
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-
-            <div className="solver-clue-section">
-              <h3>Down</h3>
-              <div className="solver-clue-list" ref={downClueListRef}>
-                {Object.entries(crosswordState.clues.Down).map(
-                  ([number, text]) => (
-                    <div
-                      key={`down-${number}`}
-                      id={`down-${number}`}
-                      className={`solver-clue-item ${
-                        crosswordState.activeClueNumber === parseInt(number) &&
-                        crosswordState.clueOrientation === "down"
-                          ? "active"
-                          : ""
-                      }`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        const cellNumber = parseInt(number);
-                        const clueNumbers = calculateClueNumbers(
-                          crosswordState.grid,
-                          crosswordState.rows,
-                          crosswordState.columns,
-                        );
-                        const startCell = findClueStartCell(
-                          cellNumber,
-                          clueNumbers,
-                          crosswordState.rows,
-                          crosswordState.columns,
-                        );
-                        const firstEmptyCell = findFirstEmptyCellInClue(
-                          cellNumber,
-                          "down",
-                          crosswordState.grid,
-                          crosswordState.letters,
-                          clueNumbers,
-                          crosswordState.rows,
-                          crosswordState.columns,
-                        );
-                        navigateToClueAndCell({
-                          clueNumber: cellNumber,
-                          orientation: "down",
-                          cell: firstEmptyCell || startCell,
-                          crosswordState,
-                          setCrosswordState,
-                        });
-                      }}
-                    >
-                      <span className="solver-clue-number">{number}.</span>{" "}
-                      {text}
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
+            <ClueList
+              orientation="across"
+              crosswordState={crosswordState}
+              setCrosswordState={setCrosswordState}
+              ref={acrossClueListRef}
+            />
+            <ClueList
+              orientation="down"
+              crosswordState={crosswordState}
+              setCrosswordState={setCrosswordState}
+              ref={downClueListRef}
+            />
           </div>
         )}
         {/* Main area: actions, grid, keyboard */}
@@ -668,7 +509,11 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
             <div className="solver-actions-left">{leftNavElements}</div>
             <div className="solver-actions-group">
               <div className="solver-timer">
-                {formatTime(getElapsedSeconds())}
+                {formatTime(
+                  isComplete && completionTimeMs != null
+                    ? Math.floor(completionTimeMs / 1000)
+                    : getElapsedSeconds()
+                )}
               </div>
               {hasMetadata() && (
                 <button
@@ -693,26 +538,6 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
                   </svg>
                 </button>
               )}
-              <button
-                className="solver-actions-toggle"
-                onClick={() => setShowSettingsModal(true)}
-                aria-label="Settings"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </button>
               <button
                 ref={actionsToggleRef}
                 className="solver-actions-toggle"
@@ -802,12 +627,48 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
         <Modal
           isOpen={showSplashModal}
           onClose={async () => {
-            setShowSplashModal(false);
+            /*
+             * The splash stays up until the start is acknowledged.
+             *
+             * It used to close first and await afterwards, which put a live,
+             * typeable grid on screen while the request was still in flight —
+             * and left a failed start indistinguishable from a good one,
+             * because the timer just fell back to a local clock. A solver
+             * could then play a whole puzzle the server had no session for,
+             * and only find out at the end, when completing it did nothing.
+             *
+             * Enter and overlay clicks both land here, so a start already in
+             * flight has to swallow them rather than fire a second one.
+             */
+            if (isStartingRef.current) return;
+            isStartingRef.current = true;
+            setIsStarting(true);
+            setStartError(null);
 
             let timestampStr: string | void | undefined;
-            if (onStart) {
-              timestampStr = await onStart();
+            try {
+              if (onStart) {
+                timestampStr = await onStart();
+              }
+            } catch (err) {
+              /*
+               * The host could not open a session. Stay on the splash and say
+               * so — returning void still means "no timestamp, time it
+               * locally", which is the documented contract for hosts that only
+               * want to be told solving began.
+               */
+              setStartError(
+                err instanceof Error && err.message
+                  ? err.message
+                  : "Could not start the puzzle. Check your connection and try again."
+              );
+              return;
+            } finally {
+              isStartingRef.current = false;
+              setIsStarting(false);
             }
+
+            setShowSplashModal(false);
 
             if (timestampStr) {
               // Use the returned timestamp as the start time
@@ -824,7 +685,7 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
                 const [row, col] = crosswordState.activeCell;
                 setTimeout(() => {
                   const cellElement = document.querySelector(
-                    `[data-row="${row}"][data-col="${col}"]`,
+                    `[data-row="${row}"][data-col="${col}"]`
                   ) as HTMLElement;
                   if (cellElement) {
                     cellElement.focus();
@@ -835,10 +696,18 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
           }}
           title={splashTitle || "Ready to Solve?"}
           message={
-            splashDescription ||
-            "The timer will start when you begin solving the puzzle."
+            <>
+              {splashDescription ||
+                "The timer will start when you begin solving the puzzle."}
+              {startError && (
+                <div className="solver-start-error">{startError}</div>
+              )}
+            </>
           }
           type="start"
+          buttonText={
+            isStarting ? "Starting…" : startError ? "Try Again" : "Start"
+          }
         />
       )}
 
@@ -863,28 +732,6 @@ const CrosswordSolver: React.FC<CrosswordSolverProps> = ({
                 <strong>Notes:</strong> {ipuzData.metadata.notes}
               </div>
             )}
-          </div>
-        }
-        type="info"
-      />
-
-      <Modal
-        isOpen={showSettingsModal}
-        onClose={() => setShowSettingsModal(false)}
-        title="Settings"
-        message={
-          <div className="settings-content">
-            <div className="setting-item">
-              <label className="setting-label">
-                <span>Dark Mode</span>
-                <input
-                  type="checkbox"
-                  checked={isDarkMode}
-                  onChange={toggleDarkMode}
-                  className="dark-mode-toggle"
-                />
-              </label>
-            </div>
           </div>
         }
         type="info"

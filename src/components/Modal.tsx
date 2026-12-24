@@ -23,9 +23,14 @@ const Modal: React.FC<ModalProps> = ({
   buttonText,
   actions,
 }) => {
-  if (!isOpen) return null;
-
+  /*
+   * The early return for a closed modal used to sit above this hook, so opening
+   * or closing changed the hook count and React threw. Guard inside the effect
+   * instead — a closed modal simply doesn't bind the listener.
+   */
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Enter") {
         onClose();
@@ -37,7 +42,9 @@ const Modal: React.FC<ModalProps> = ({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onClose, onAction]);
+  }, [isOpen, onClose, onAction]);
+
+  if (!isOpen) return null;
 
   const getButtonText = () => {
     if (buttonText) return buttonText;

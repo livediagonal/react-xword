@@ -40,7 +40,15 @@ export interface IPuzPuzzle {
   kind: string[];
   dimensions: IPuzDimensions;
   puzzle: IPuzGrid;
-  clues: IPuzClues;
+  /**
+   * Optional so an embedder can render the board before it holds the clues.
+   *
+   * `puzzle` alone is enough to draw the grid — shape and numbering — which
+   * lets a host show the real board behind a splash screen while it fetches
+   * the part that makes the puzzle solvable. The solver treats a missing
+   * `clues` as an empty clue list rather than an error.
+   */
+  clues?: IPuzClues;
   solution?: (string | null)[][];
   metadata?: IPuzMetadata;
 }

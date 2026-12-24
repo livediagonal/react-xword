@@ -1,12 +1,8 @@
 import React from "react";
+import "../styles/tokens.css";
 import "../styles/VirtualKeyboard.css";
 import { CrosswordState } from "../types/crossword";
-import {
-  calculateClueNumbers,
-  findWordStart,
-  handleNextClue,
-  handlePreviousClue,
-} from "../utils";
+import { handleNextClue, handlePreviousClue, withOrientation } from "../utils";
 import { useCrosswordLetterHandler } from "../hooks/useCrosswordLetterHandler";
 
 interface VirtualKeyboardProps {
@@ -33,7 +29,7 @@ const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
   onPuzzleComplete,
 }) => {
   const [keyboardMode, setKeyboardMode] = React.useState<"letters" | "numbers">(
-    "letters",
+    "letters"
   );
 
   // Use the centralized letter handling hook with actual solution and callbacks
@@ -91,66 +87,12 @@ const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
   const handleToggleDirection = () => {
     if (!crosswordState) return;
 
-    const newOrientation =
-      crosswordState.clueOrientation === "across" ? "down" : "across";
-
-    // Create a new state with the updated orientation
-    const newState: CrosswordState = {
-      ...crosswordState,
-      clueOrientation: newOrientation,
-    };
-
-    // If we have an active cell, find the clue number for the new orientation
-    if (crosswordState.activeCell) {
-      const [row, col] = crosswordState.activeCell;
-
-      // Find the starting cells for both horizontal and vertical words
-      const [horizontalStartRow, horizontalStartCol] = findWordStart(
-        crosswordState.grid,
-        row,
-        col,
-        true,
-      );
-      const [verticalStartRow, verticalStartCol] = findWordStart(
-        crosswordState.grid,
-        row,
-        col,
-        false,
-      );
-
-      // Calculate clue numbers
-      const clueNumbers = calculateClueNumbers(
-        crosswordState.grid,
-        crosswordState.rows,
-        crosswordState.columns,
-      );
-
-      // Get the clue numbers for both starting cells
-      const horizontalClueNumber =
-        clueNumbers[horizontalStartRow][horizontalStartCol];
-      const verticalClueNumber =
-        clueNumbers[verticalStartRow][verticalStartCol];
-
-      // Always set the active clue number based on the new orientation
-      if (newOrientation === "across" && horizontalClueNumber > 0) {
-        newState.activeClueNumber = horizontalClueNumber;
-      } else if (newOrientation === "down" && verticalClueNumber > 0) {
-        newState.activeClueNumber = verticalClueNumber;
-      } else {
-        // If no clue exists for the new orientation, keep the current orientation
-        // but update the active clue number if possible
-        if (horizontalClueNumber > 0) {
-          newState.activeClueNumber = horizontalClueNumber;
-        } else if (verticalClueNumber > 0) {
-          newState.activeClueNumber = verticalClueNumber;
-        } else {
-          // If no clue exists for this cell, clear the active clue
-          newState.activeClueNumber = null;
-        }
-      }
-    }
-
-    setCrosswordState(newState);
+    setCrosswordState(
+      withOrientation(
+        crosswordState,
+        crosswordState.clueOrientation === "across" ? "down" : "across"
+      )
+    );
   };
 
   // Function to get the active clue text
@@ -260,7 +202,7 @@ const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
               className="keyboard-key mode-switch-key"
               onClick={() =>
                 setKeyboardMode(
-                  keyboardMode === "letters" ? "numbers" : "letters",
+                  keyboardMode === "letters" ? "numbers" : "letters"
                 )
               }
               onTouchStart={(e) => {
@@ -270,7 +212,7 @@ const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 e.preventDefault();
                 e.currentTarget.classList.remove("key-active");
                 setKeyboardMode(
-                  keyboardMode === "letters" ? "numbers" : "letters",
+                  keyboardMode === "letters" ? "numbers" : "letters"
                 );
               }}
               onTouchCancel={(e) =>

@@ -9,6 +9,7 @@ export * from "./types/ipuz";
 
 // Export utilities
 export * from "./utils";
+export * from "./gridSizing";
 
 // Export hooks
 export * from "./hooks/useCrosswordLetterHandler";

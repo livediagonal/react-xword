@@ -1,16 +1,20 @@
 import React, { useRef, useEffect, useState } from "react";
 import { ClueOrientation, CrosswordState } from "../types/crossword";
+import "../styles/tokens.css";
 import "../styles/CrosswordGrid.css";
 import {
   calculateClueNumbers,
   findNextWhiteCell,
   findClueNumberForCell,
+  findWordStart,
   isPartOfActiveClue,
   findFirstValidCell,
   handleTabNavigation,
   handleShiftTabNavigation,
+  withOrientation,
 } from "../utils";
 import { useCrosswordLetterHandler } from "../hooks/useCrosswordLetterHandler";
+import { computeCellSize, MIN_CELL_SIZE } from "../gridSizing";
 
 export interface CrosswordGridProps {
   crosswordState: CrosswordState;
@@ -39,7 +43,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
 }) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [cellSize, setCellSize] = useState<number>(32); // default fallback
+  const [cellSize, setCellSize] = useState<number>(MIN_CELL_SIZE);
 
   // Use the centralized letter handling hook with actual solution and callbacks
   const { handleLetterChange } = useCrosswordLetterHandler({
@@ -63,58 +67,8 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
     activeCell,
   } = crosswordState;
 
-  // Internal implementation of handleClueOrientationChange
   const handleClueOrientationChange = (orientation: ClueOrientation) => {
-    // Create a new state with the updated orientation
-    const newState: CrosswordState = {
-      ...crosswordState,
-      clueOrientation: orientation,
-    };
-
-    // If we have an active cell, find the clue number for the new orientation
-    if (crosswordState.activeCell) {
-      const [row, col] = crosswordState.activeCell;
-
-      // Find the starting cells for both horizontal and vertical words
-      const [horizontalStartRow, horizontalStartCol] = findWordStart(
-        crosswordState.grid,
-        row,
-        col,
-        true,
-      );
-      const [verticalStartRow, verticalStartCol] = findWordStart(
-        crosswordState.grid,
-        row,
-        col,
-        false,
-      );
-
-      // Get the clue numbers for both starting cells
-      const horizontalClueNumber =
-        clueNumbers[horizontalStartRow][horizontalStartCol];
-      const verticalClueNumber =
-        clueNumbers[verticalStartRow][verticalStartCol];
-
-      // Always set the active clue number based on the new orientation
-      if (orientation === "across" && horizontalClueNumber > 0) {
-        newState.activeClueNumber = horizontalClueNumber;
-      } else if (orientation === "down" && verticalClueNumber > 0) {
-        newState.activeClueNumber = verticalClueNumber;
-      } else {
-        // If no clue exists for the new orientation, keep the current orientation
-        // but update the active clue number if possible
-        if (horizontalClueNumber > 0) {
-          newState.activeClueNumber = horizontalClueNumber;
-        } else if (verticalClueNumber > 0) {
-          newState.activeClueNumber = verticalClueNumber;
-        } else {
-          // If no clue exists for this cell, clear the active clue
-          newState.activeClueNumber = null;
-        }
-      }
-    }
-
-    setCrosswordState(newState);
+    setCrosswordState(withOrientation(crosswordState, orientation));
   };
 
   // Internal implementation of handleCellClick
@@ -145,13 +99,13 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
       crosswordState.grid,
       row,
       col,
-      true,
+      true
     );
     const [verticalStartRow, verticalStartCol] = findWordStart(
       crosswordState.grid,
       row,
       col,
-      false,
+      false
     );
 
     // Get the clue numbers for both starting cells
@@ -195,7 +149,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
   const handleNavigateToClue = (
     clueNumber: number,
     orientation: ClueOrientation,
-    cell: [number, number] | null,
+    cell: [number, number] | null
   ) => {
     // Create a new state with the updated clue number, orientation, and cell
     const newState: CrosswordState = {
@@ -209,29 +163,26 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
     setCrosswordState(newState);
   };
 
-  // Helper function to find the start of a word
-  const findWordStart = (
-    grid: boolean[][],
-    row: number,
-    col: number,
-    isHorizontal: boolean,
-  ): [number, number] => {
-    if (isHorizontal) {
-      // For horizontal words, move left until we hit a black cell or the edge
-      while (col > 0 && !grid[row][col - 1]) {
-        col--;
-      }
-    } else {
-      // For vertical words, move up until we hit a black cell or the edge
-      while (row > 0 && !grid[row - 1][col]) {
-        row--;
-      }
-    }
-    return [row, col];
-  };
-
   const handleKeyDown = (e: React.KeyboardEvent, row: number, col: number) => {
-    if (disabled) return;
+    /*
+     * Disabled means read-only, not inert.
+     *
+     * A completed puzzle still lets you click around it to review answers —
+     * see handleCellClick — and the keyboard has no business being stricter
+     * than the mouse. This used to `return` for every key when disabled, which
+     * meant Tab never reached its preventDefault below and the browser fell
+     * back to raw DOM order: instead of cycling clues it crawled cell by cell,
+     * black squares included.
+     *
+     * So only the keys that would change a letter are blocked. Everything
+     * below this line navigates, and navigating a solved grid is fine.
+     */
+    const isEditingKey =
+      (e.key.length === 1 && /^[a-zA-Z0-9\-/:;()$&@".,?!']$/.test(e.key)) ||
+      e.key === "Backspace" ||
+      e.key === "Delete";
+
+    if (disabled && isEditingKey) return;
 
     // Handle letter, number, and symbol input
     if (e.key.length === 1 && /^[a-zA-Z0-9\-/:;()$&@".,?!']$/.test(e.key)) {
@@ -277,7 +228,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
           col,
           e.key === "ArrowLeft" ? "left" : "right",
           rows,
-          columns,
+          columns
         );
 
         if (nextCell) {
@@ -289,7 +240,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
             nextCol,
             "across",
             grid,
-            clueNumbers,
+            clueNumbers
           );
 
           if (clueNumber) {
@@ -317,7 +268,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
           col,
           e.key === "ArrowUp" ? "up" : "down",
           rows,
-          columns,
+          columns
         );
 
         if (nextCell) {
@@ -329,7 +280,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
             nextCol,
             "down",
             grid,
-            clueNumbers,
+            clueNumbers
           );
 
           if (clueNumber) {
@@ -372,11 +323,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
     touchMoveCountRef.current++;
   };
 
-  const handleTouchEnd = (
-    e: React.TouchEvent<HTMLDivElement>,
-    row: number,
-    col: number,
-  ) => {
+  const handleTouchEnd = (row: number, col: number) => {
     if (disabled) return;
     if (!startTouchRef.current || !lastTouchRef.current) return;
 
@@ -421,7 +368,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
         grid,
         clueNumbers,
         rows,
-        columns,
+        columns
       )
     ) {
       className += " part-of-active-clue";
@@ -456,7 +403,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
       requestAnimationFrame(() => {
         const [row, col] = activeCell;
         const cellElement = gridRef.current?.querySelector(
-          `[data-row="${row}"][data-col="${col}"]`,
+          `[data-row="${row}"][data-col="${col}"]`
         ) as HTMLElement;
         if (cellElement) {
           // Add a small delay to ensure the cell is fully rendered and ready
@@ -468,54 +415,39 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
     }
   }, [activeCell, grid]);
 
-  // Add effect to prevent viewport scaling on input
-  useEffect(() => {
-    // Add meta viewport tag to prevent scaling when focusing on inputs
-    const metaViewport = document.querySelector('meta[name="viewport"]');
-    const originalContent = metaViewport?.getAttribute("content") || "";
-
-    // Update the viewport to disable scaling
-    metaViewport?.setAttribute(
-      "content",
-      originalContent + ", maximum-scale=1.0, user-scalable=0",
-    );
-
-    return () => {
-      // Restore original viewport settings when component unmounts
-      metaViewport?.setAttribute("content", originalContent);
-    };
-  }, []);
-
-  // Simplified resize logic - let CSS handle aspect ratio, just read the result
+  /*
+   * Pick a whole-pixel cell size from the space the wrapper actually has.
+   *
+   * Measures the wrapper rather than the grid: the grid's own box is sized by
+   * this result, so measuring it would be circular, and in the Farcaster mobile
+   * webview it can collapse to zero height entirely.
+   *
+   * If the measured height comes back unusable — a collapsed ancestor, a
+   * mid-layout observation — we size from width alone. An oversized grid is a
+   * cosmetic problem; one scaled to a collapsed height is invisible.
+   */
   useEffect(() => {
     function updateSize() {
-      if (!gridRef.current) return;
-      const rect = gridRef.current.getBoundingClientRect();
-      const gap = 1; // px, must match CSS .grid-container gap
-      const padding = 1; // px, must match CSS .grid-container padding
+      const wrapper = wrapperRef.current;
+      if (!wrapper) return;
 
-      // Calculate cell size from the rendered grid dimensions
-      // CSS will have already constrained the grid to the correct aspect ratio
-      const availableWidth = rect.width - (columns - 1) * gap - 2 * padding;
-      const availableHeight = rect.height - (rows - 1) * gap - 2 * padding;
+      const rect = wrapper.getBoundingClientRect();
 
-      // Take the smaller dimension to ensure cells fit
-      const cellWidth = availableWidth / columns;
-      const cellHeight = availableHeight / rows;
-      const calculatedSize = Math.min(cellWidth, cellHeight);
-
-      // Floor to get whole pixels, with a minimum size
-      const n = Math.max(16, Math.floor(calculatedSize));
-      setCellSize(n);
+      setCellSize(
+        computeCellSize({
+          width: rect.width,
+          height: rect.height,
+          rows,
+          columns,
+        })
+      );
     }
 
-    // Use ResizeObserver for more accurate updates than window resize
     const resizeObserver = new ResizeObserver(updateSize);
-    if (gridRef.current) {
-      resizeObserver.observe(gridRef.current);
+    if (wrapperRef.current) {
+      resizeObserver.observe(wrapperRef.current);
     }
 
-    // Initial size
     updateSize();
 
     return () => resizeObserver.disconnect();
@@ -528,18 +460,17 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
       <div
         ref={gridRef}
         className={`crossword-grid ${disabled ? "disabled completed-puzzle" : ""}`}
-        style={{
-          // Set CSS custom properties for aspect ratio
-          ["--grid-columns" as string]: columns,
-          ["--grid-rows" as string]: rows,
-        }}
       >
         <div
           className="grid-container"
-          style={{
-            gridTemplateColumns: `repeat(${columns}, ${cellSize}px)`,
-            gridTemplateRows: `repeat(${rows}, ${cellSize}px)`,
-          }}
+          style={
+            {
+              gridTemplateColumns: `repeat(${columns}, ${cellSize}px)`,
+              gridTemplateRows: `repeat(${rows}, ${cellSize}px)`,
+              // Cell contents (letters, clue numbers) scale off this.
+              "--xw-cell-size": `${cellSize}px`,
+            } as React.CSSProperties
+          }
         >
           {Array.from({ length: rows }, (_, row) =>
             Array.from({ length: columns }, (_, col) => {
@@ -562,12 +493,12 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
                   }}
                   onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
-                  onTouchEnd={(e) => handleTouchEnd(e, row, col)}
+                  onTouchEnd={() => handleTouchEnd(row, col)}
                   tabIndex={0}
                   onKeyDown={(e) => handleKeyDown(e, row, col)}
                   data-row={row}
                   data-col={col}
-                  aria-readonly={false}
+                  aria-readonly={disabled}
                   aria-label={`crossword cell ${row},${col}`}
                 >
                   {!grid[row][col] && number > 0 && (
@@ -576,7 +507,7 @@ const CrosswordGrid: React.FC<CrosswordGridProps> = ({
                   {letter}
                 </div>
               );
-            }),
+            })
           )}
         </div>
       </div>
