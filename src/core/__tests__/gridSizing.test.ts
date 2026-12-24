@@ -40,10 +40,10 @@ describe("computeCellSize", () => {
 
   it("never returns less than the minimum cell size", () => {
     expect(computeCellSize({ width: 0, height: 0, ...MINI })).toBe(
-      MIN_CELL_SIZE
+      MIN_CELL_SIZE,
     );
     expect(computeCellSize({ width: -50, height: -50, ...MINI })).toBe(
-      MIN_CELL_SIZE
+      MIN_CELL_SIZE,
     );
   });
 
@@ -60,7 +60,7 @@ describe("computeCellSize", () => {
 
   it("is defensive about a degenerate grid", () => {
     expect(
-      computeCellSize({ width: 300, height: 300, rows: 0, columns: 0 })
+      computeCellSize({ width: 300, height: 300, rows: 0, columns: 0 }),
     ).toBe(MIN_CELL_SIZE);
   });
 });

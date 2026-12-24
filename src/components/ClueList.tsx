@@ -1,88 +1,58 @@
-import React from "react";
-import { ClueOrientation, CrosswordState } from "../types/crossword";
-import {
-  calculateClueNumbers,
-  findClueStartCell,
-  findFirstEmptyCellInClue,
-  navigateToClueAndCell,
-} from "../utils";
+import { useEffect, useRef } from "react";
+import type { Direction } from "../core/board";
 
-interface ClueListProps {
-  orientation: ClueOrientation;
-  crosswordState: CrosswordState;
-  setCrosswordState: React.Dispatch<
-    React.SetStateAction<CrosswordState | null>
-  >;
+export interface ClueListProps {
+  direction: Direction;
+  clues: Record<number, string>;
+  /** Number of the active clue in this list, if the active word runs this way. */
+  activeNumber?: number | null;
+  onSelect?: (number: number) => void;
 }
 
 /**
- * One column of the desktop clue list. Clicking a clue selects it and jumps to
- * its first unfilled cell, falling back to the clue's start when it is full.
+ * One column of clues. Keeps the active clue scrolled into view within the
+ * list only, never scrolling the page.
  */
-const ClueList = React.forwardRef<HTMLDivElement, ClueListProps>(
-  ({ orientation, crosswordState, setCrosswordState }, ref) => {
-    const heading = orientation === "across" ? "Across" : "Down";
-    const clues = crosswordState.clues[heading];
+export default function ClueList({
+  direction,
+  clues,
+  activeNumber,
+  onSelect,
+}: ClueListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
 
-    const selectClue = (clueNumber: number) => {
-      const { grid, letters, rows, columns } = crosswordState;
-      const clueNumbers = calculateClueNumbers(grid, rows, columns);
+  useEffect(() => {
+    const list = listRef.current;
+    const item = list?.querySelector<HTMLElement>(".solver-clue-item.active");
+    if (!list || !item) return;
+    const box = list.getBoundingClientRect();
+    const r = item.getBoundingClientRect();
+    if (r.top < box.top)
+      list.scrollBy({ top: r.top - box.top, behavior: "smooth" });
+    else if (r.bottom > box.bottom)
+      list.scrollBy({ top: r.bottom - box.bottom, behavior: "smooth" });
+  }, [activeNumber]);
 
-      const startCell = findClueStartCell(
-        clueNumber,
-        clueNumbers,
-        rows,
-        columns
-      );
-      const firstEmptyCell = findFirstEmptyCellInClue(
-        clueNumber,
-        orientation,
-        grid,
-        letters,
-        clueNumbers,
-        rows,
-        columns
-      );
-
-      navigateToClueAndCell({
-        clueNumber,
-        orientation,
-        cell: firstEmptyCell || startCell,
-        crosswordState,
-        setCrosswordState,
-      });
-    };
-
-    return (
-      <div className="solver-clue-section">
-        <h3>{heading}</h3>
-        <div className="solver-clue-list" ref={ref}>
-          {Object.entries(clues).map(([number, text]) => {
-            const clueNumber = parseInt(number);
-            const isActive =
-              crosswordState.activeClueNumber === clueNumber &&
-              crosswordState.clueOrientation === orientation;
-
-            return (
-              <div
-                key={`${orientation}-${number}`}
-                id={`${orientation}-${number}`}
-                className={`solver-clue-item ${isActive ? "active" : ""}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  selectClue(clueNumber);
-                }}
-              >
-                <span className="solver-clue-number">{number}.</span> {text}
-              </div>
-            );
-          })}
-        </div>
+  return (
+    <div className="solver-clue-section">
+      <h3>{direction === "across" ? "Across" : "Down"}</h3>
+      <div className="solver-clue-list" ref={listRef}>
+        {Object.entries(clues).map(([n, text]) => {
+          const number = Number(n);
+          return (
+            <div
+              key={n}
+              className={`solver-clue-item ${number === activeNumber ? "active" : ""}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onSelect?.(number);
+              }}
+            >
+              <span className="solver-clue-number">{n}.</span> {text}
+            </div>
+          );
+        })}
       </div>
-    );
-  }
-);
-
-ClueList.displayName = "ClueList";
-
-export default ClueList;
+    </div>
+  );
+}

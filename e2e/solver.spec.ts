@@ -2,11 +2,13 @@ import { test, expect, type Page } from "@playwright/test";
 
 // Solution of examples/public/example.ipuz (5x5, two black corners).
 const SOLUTION = ["ELI..", "MINI.", "FRAME", ".APPS", "..TSP"];
-const cell = (page: Page, r: number, c: number) => page.locator(`[data-row="${r}"][data-col="${c}"]`);
+const cell = (page: Page, r: number, c: number) =>
+  page.locator(`[data-row="${r}"][data-col="${c}"]`);
 const across = (page: Page) => page.locator(".solver-clue-section").nth(0);
 const down = (page: Page) => page.locator(".solver-clue-section").nth(1);
 // Human-ish typing speed. See the "fast typing" test for what happens without it.
-const type = (page: Page, text: string) => page.keyboard.type(text, { delay: 50 });
+const type = (page: Page, text: string) =>
+  page.keyboard.type(text, { delay: 50 });
 
 async function start(page: Page, query = "") {
   await page.goto("/" + query);
@@ -21,7 +23,7 @@ async function letters(page: Page) {
     for (let c = 0; c < 5; c++) {
       const el = cell(page, r, c);
       if ((await el.getAttribute("class"))?.includes("black-cell")) s += ".";
-      else s += ((await el.innerText()).replace(/\d/g, "").trim() || " ");
+      else s += (await el.innerText()).replace(/\d/g, "").trim() || " ";
     }
     rows.push(s);
   }
@@ -39,7 +41,9 @@ test.describe("desktop keyboard", () => {
 
   test("the puzzle opens on 1-Across and typing fills it", async ({ page }) => {
     await start(page);
-    await expect(across(page).locator(".solver-clue-item.active")).toContainText("Nickname");
+    await expect(
+      across(page).locator(".solver-clue-item.active"),
+    ).toContainText("Nickname");
     await type(page, "ELI");
     expect((await letters(page))[0]).toBe("ELI..");
   });
@@ -47,7 +51,9 @@ test.describe("desktop keyboard", () => {
   test("finishing a word jumps to the next clue", async ({ page }) => {
     await start(page);
     await type(page, "ELI");
-    await expect(across(page).locator(".solver-clue-item.active")).toContainText("Car brand");
+    await expect(
+      across(page).locator(".solver-clue-item.active"),
+    ).toContainText("Car brand");
     await type(page, "MINI");
     expect((await letters(page))[1]).toBe("MINI.");
   });
@@ -63,10 +69,17 @@ test.describe("desktop keyboard", () => {
   test("clicking the active cell toggles direction", async ({ page }) => {
     await start(page);
     await cell(page, 0, 0).click(); // already the active cell
-    await expect(down(page).locator(".solver-clue-item.active")).toContainText("MRI");
+    await expect(down(page).locator(".solver-clue-item.active")).toContainText(
+      "MRI",
+    );
     await type(page, "EMF");
     const g = await letters(page);
-    expect(g.map((r) => r[0]).join("").slice(0, 3)).toBe("EMF");
+    expect(
+      g
+        .map((r) => r[0])
+        .join("")
+        .slice(0, 3),
+    ).toBe("EMF");
   });
 
   test("backspace clears the previous letter", async ({ page }) => {
@@ -80,21 +93,46 @@ test.describe("desktop keyboard", () => {
   test("Tab moves to the next clue", async ({ page }) => {
     await start(page);
     await page.keyboard.press("Tab");
-    await expect(across(page).locator(".solver-clue-item.active")).toContainText("Car brand");
+    await expect(
+      across(page).locator(".solver-clue-item.active"),
+    ).toContainText("Car brand");
   });
 
   test("a correct grid completes the puzzle", async ({ page }) => {
     await start(page);
     await type(page, SOLUTION.join("").replaceAll(".", ""));
-    await expect.poll(() => page.evaluate(() => window.__xw.completions.length)).toBe(1);
-    await expect(page.locator(".crossword-grid.completed-puzzle")).toHaveCount(1);
+    await expect
+      .poll(() => page.evaluate(() => window.__xw.completions.length))
+      .toBe(1);
+    await expect(page.locator(".crossword-grid.completed-puzzle")).toHaveCount(
+      1,
+    );
   });
 
-  test("a full but wrong grid says so and does not complete", async ({ page }) => {
+  test("a full but wrong grid says so and does not complete", async ({
+    page,
+  }) => {
     await start(page);
     await type(page, SOLUTION.join("").replaceAll(".", "").slice(0, -1) + "X");
     await expect(page.getByText("Not quite right")).toBeVisible();
     expect(await page.evaluate(() => window.__xw.completions.length)).toBe(0);
+  });
+});
+
+test.describe("checking", () => {
+  test.skip(({ isMobile }) => isMobile, "physical keyboard only");
+
+  test("Check Puzzle marks wrong letters and leaves empty cells alone", async ({
+    page,
+  }) => {
+    await start(page);
+    await type(page, "EXI");
+    await page.getByRole("button", { name: "Toggle actions menu" }).click();
+    await page.getByRole("button", { name: "Check Puzzle" }).click();
+    await expect(cell(page, 0, 1)).toHaveClass(/incorrect/);
+    await expect(cell(page, 0, 0)).toHaveClass(/validated-cell/);
+    await expect(cell(page, 0, 0)).not.toHaveClass(/incorrect/);
+    await expect(cell(page, 1, 0)).not.toHaveClass(/validated-cell/);
   });
 });
 
@@ -104,14 +142,19 @@ test.describe("mobile virtual keyboard", () => {
   test("virtual keys enter letters", async ({ page }) => {
     await start(page);
     await expect(page.locator(".virtual-keyboard")).toBeVisible();
-    for (const k of "ELI") await page.locator(".keyboard-key", { hasText: new RegExp(`^${k}$`) }).tap();
+    for (const k of "ELI")
+      await page
+        .locator(".keyboard-key", { hasText: new RegExp(`^${k}$`) })
+        .tap();
     expect((await letters(page))[0]).toBe("ELI..");
   });
 
   test("next-clue button advances", async ({ page }) => {
     await start(page);
     await page.getByRole("button", { name: "Next clue" }).tap();
-    await expect(page.locator(".virtual-keyboard .clue-text")).toContainText("Car brand");
+    await expect(page.locator(".virtual-keyboard .clue-text")).toContainText(
+      "Car brand",
+    );
   });
 });
 
@@ -127,17 +170,23 @@ test.describe("visual", () => {
     if (isMobile) await cell(page, 1, 0).tap();
     else await cell(page, 1, 0).click();
     if (!isMobile) await type(page, "MI");
-    await expect(page).toHaveScreenshot("mid-solve.png", { mask: [page.locator(".solver-timer")] });
+    await expect(page).toHaveScreenshot("mid-solve.png", {
+      mask: [page.locator(".solver-timer")],
+    });
   });
 
   test("dark mode", async ({ page }) => {
     await start(page, "?dark=1");
-    await expect(page).toHaveScreenshot("dark.png", { mask: [page.locator(".solver-timer")] });
+    await expect(page).toHaveScreenshot("dark.png", {
+      mask: [page.locator(".solver-timer")],
+    });
   });
 
   test("already complete", async ({ page }) => {
     await page.goto("/?complete=1");
-    await expect(page.locator(".crossword-grid.completed-puzzle")).toHaveCount(1);
+    await expect(page.locator(".crossword-grid.completed-puzzle")).toHaveCount(
+      1,
+    );
     await expect(page).toHaveScreenshot("complete.png");
   });
 });

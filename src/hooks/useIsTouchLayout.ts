@@ -19,7 +19,7 @@ export function useIsTouchLayout(): boolean {
   const [isTouchLayout, setIsTouchLayout] = useState(
     () =>
       typeof window !== "undefined" &&
-      window.matchMedia(TOUCH_LAYOUT_QUERY).matches
+      window.matchMedia(TOUCH_LAYOUT_QUERY).matches,
   );
 
   useEffect(() => {

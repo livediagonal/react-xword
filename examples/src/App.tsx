@@ -30,7 +30,8 @@ export default function App() {
       .catch((e: Error) => setError(`Failed to load puzzle: ${e.message}`));
   }, []);
 
-  if (error) return <div style={{ color: "red", padding: "1rem" }}>{error}</div>;
+  if (error)
+    return <div style={{ color: "red", padding: "1rem" }}>{error}</div>;
   if (!puzzle) return <div style={{ padding: "2rem" }}>Loading puzzle…</div>;
 
   return (
