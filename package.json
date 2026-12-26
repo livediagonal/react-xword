@@ -1,6 +1,6 @@
 {
   "name": "react-xword",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A React component for creating and solving crossword puzzles",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -61,7 +61,8 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./styles.css": "./dist/react-xword.css"
+    "./styles.css": "./dist/react-xword.css",
+    "./themes/livediagonal.css": "./src/themes/livediagonal.css"
   },
   "sideEffects": [
     "**/*.css"

@@ -190,3 +190,42 @@ test.describe("visual", () => {
     await expect(page).toHaveScreenshot("complete.png");
   });
 });
+
+test.describe("theming", () => {
+  const bg = (page: Page, r: number, c: number) =>
+    cell(page, r, c).evaluate((e) => getComputedStyle(e).backgroundColor);
+
+  test("a bare grid gets the default tokens without a solver around it", async ({
+    page,
+  }) => {
+    await page.goto("/?bare=1");
+    await expect(cell(page, 0, 0)).toHaveText(/E/);
+    expect(await bg(page, 0, 3)).toBe("rgb(0, 0, 0)"); // --xw-cell-black
+    expect(await bg(page, 0, 0)).toBe("rgb(253, 207, 50)"); // --xw-cell-active
+    await expect(page.locator(".crossword-wrapper")).toHaveScreenshot(
+      "bare.png",
+    );
+  });
+
+  test("the Live Diagonal theme restyles the solver", async ({ page }) => {
+    await start(page, "?theme=livediagonal");
+    expect(await bg(page, 0, 3)).toBe("rgb(20, 20, 20)"); // --ld-ink
+    expect(await bg(page, 0, 0)).toBe("rgb(255, 199, 44)"); // --ld-yellow
+    expect(await bg(page, 0, 1)).toBe("rgb(255, 231, 163)"); // --ld-yellow-soft
+    await expect(page).toHaveScreenshot("theme-livediagonal.png", {
+      mask: [page.locator(".solver-timer")],
+    });
+  });
+
+  test("the theme reaches a bare grid too", async ({ page }) => {
+    await page.goto("/?bare=1&theme=livediagonal");
+    await expect(cell(page, 0, 0)).toHaveText(/E/);
+    expect(await bg(page, 0, 3)).toBe("rgb(20, 20, 20)");
+    expect(await bg(page, 0, 0)).toBe("rgb(255, 199, 44)");
+  });
+
+  test("dark mode under the theme keeps the dark defaults", async ({ page }) => {
+    await start(page, "?dark=1&theme=livediagonal");
+    expect(await bg(page, 2, 2)).toBe("rgb(42, 42, 42)"); // dark --xw-cell-bg
+  });
+});

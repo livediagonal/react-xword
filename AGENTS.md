@@ -47,8 +47,16 @@ breaking change for callers in the PR bullets.
 - `src/components/`: `CrosswordGrid`, `ClueList` and `VirtualKeyboard` are
   controlled components. `CrosswordSolver` composes them into the full experience.
   Keep its props stable, because hosts depend on them.
-- `examples/`: the dev app and the host the browser tests drive. `?complete=1` and
-  `?dark=1` switch modes, and `window.__xw` records starts and completions.
+- `src/styles/tokens.css`: every `--xw-*` variable, light and dark, on
+  zero-specificity `:where()` selectors so host themes override them. Component
+  CSS uses the variables and never a literal color.
+- `src/themes/livediagonal.css`: the Live Diagonal brand (`--ld-*`, the one
+  source for the admin and Miniword) and its mapping onto `--xw-*`. It is
+  exported as `react-xword/themes/livediagonal.css` straight from `src/`, with
+  no build step. A brand change here reaches both hosts when they bump the tag.
+- `examples/`: the dev app and the host the browser tests drive. `?complete=1`,
+  `?dark=1`, `?bare=1` (a lone grid) and `?theme=livediagonal` switch modes,
+  and `window.__xw` records starts and completions.
 
 ## Conventions
 
