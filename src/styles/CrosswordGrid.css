@@ -104,8 +104,9 @@
 /*
  * Focus follows the cursor, so the focused cell is the active one. Its yellow
  * alone is too faint against white to count as a focus indicator, and the
- * browser's own ring is rounded and doubled, so draw a square ring inside the
- * cell in the active cell's text color. box-shadow is cleared so a host's
+ * browser's own ring is rounded and doubled, so draw a square ring on the
+ * cell's edge, over the grid lines (raised so neighbours don't cover it, and
+ * clear of the clue number), in the active cell's text color. box-shadow is cleared so a host's
  * global focus style doesn't stack another ring on top.
  */
 .crossword-cell:focus {
@@ -114,7 +115,9 @@
 
 .crossword-cell:focus-visible {
   outline: 2px solid var(--xw-cell-active-fg);
-  outline-offset: -4px;
+  outline-offset: 0;
+  position: relative;
+  z-index: 1;
   box-shadow: none;
 }
 
