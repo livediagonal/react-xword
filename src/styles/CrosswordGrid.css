@@ -101,6 +101,23 @@
   color: var(--xw-cell-active-fg);
 }
 
+/*
+ * Focus follows the cursor, so the focused cell is the active one. Its yellow
+ * alone is too faint against white to count as a focus indicator, and the
+ * browser's own ring is rounded and doubled, so draw a square ring inside the
+ * cell in the active cell's text color. box-shadow is cleared so a host's
+ * global focus style doesn't stack another ring on top.
+ */
+.crossword-cell:focus {
+  outline: none;
+}
+
+.crossword-cell:focus-visible {
+  outline: 2px solid var(--xw-cell-active-fg);
+  outline-offset: -4px;
+  box-shadow: none;
+}
+
 .part-of-active-clue {
   background-color: var(--xw-highlight-bg);
 }

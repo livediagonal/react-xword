@@ -93,7 +93,20 @@
 
   --xw-clues-bg: var(--ld-surface);
   --xw-clue-hover-bg: var(--ld-paper);
-  --xw-kbd-controls-bg: var(--ld-yellow-soft);
-  --xw-kbd-controls-active-bg: var(--ld-yellow);
+  /*
+   * The keyboard sits on a warm ground, and the clue bar above it is plain
+   * white: on a phone there's no clue list beside it, so a tint there reads as
+   * decoration. Yellow is only feedback when it's pressed.
+   */
+  --xw-kbd-bg: #eeeae0;
+  --xw-kbd-border: var(--ld-rule);
+  --xw-kbd-controls-bg: var(--ld-surface);
+  --xw-kbd-controls-active-bg: var(--ld-yellow-soft);
+  --xw-key-bg: var(--ld-surface);
+  --xw-key-fg: var(--ld-ink);
+  --xw-key-active-bg: var(--ld-rule);
+  --xw-key-alt-bg: var(--ld-rule);
+  --xw-key-alt-active-bg: #bdb8ac;
+  --xw-key-shadow: 0 1px 0 rgba(20, 20, 20, 0.2);
   --xw-toast-error: var(--ld-red);
 }
