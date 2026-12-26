@@ -66,5 +66,9 @@
   },
   "sideEffects": [
     "**/*.css"
-  ]
+  ],
+  "dependencies": {
+    "@fontsource-variable/space-grotesk": "^6.0.0",
+    "@fontsource/jetbrains-mono": "^6.0.0"
+  }
 }

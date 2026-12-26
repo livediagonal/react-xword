@@ -11,14 +11,18 @@
  *    admin and Miniword both read it.
  * 2. The mapping from react-xword's theme variables (--xw-*) onto them.
  *
- * Fonts aren't bundled. The host loads Space Grotesk and JetBrains Mono (the
- * admin self-hosts them with @fontsource); without them the stacks fall back to
- * system faces.
+ * It brings its own fonts: Space Grotesk and JetBrains Mono, self-hosted from
+ * @fontsource (dependencies of react-xword), through the @imports below. Your
+ * bundler emits the font files; Vite and webpack both resolve them.
  *
  * Brand rules: yellow and red fill shapes and are never text on paper (use
  * --ld-red-text when red must be text). Corners are square. Structure is drawn
  * in ink, dividers in rule.
  */
+
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/700.css";
 
 /* 1. Brand primitives */
 :root {
@@ -42,12 +46,13 @@
 
 /*
  * 2. react-xword on the brand. Light mode only for now: in dark mode these
- * don't match, and react-xword's own dark defaults apply. The clue serif
- * (--xw-font-serif) is left to the host.
+ * don't match, and react-xword's own dark defaults apply. Clues are set in
+ * the brand grotesk too (--xw-font-serif is react-xword's prose face).
  */
 .solver-container:not(.dark-mode),
 .crossword-wrapper:not(.solver-container *),
 .virtual-keyboard:not(.solver-container *) {
+  --xw-font-serif: var(--ld-font-sans);
   --xw-font-grid: var(--ld-font-sans);
   --xw-font-number: var(--ld-font-mono);
   --xw-radius: var(--ld-radius);

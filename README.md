@@ -103,8 +103,9 @@ import "react-xword/themes/livediagonal.css";
 ```
 
 It defines the brand primitives (`--ld-*`) on `:root` and maps the `--xw-*`
-variables onto them, in light mode only for now. Load Space Grotesk and
-JetBrains Mono yourself; without them it falls back to system faces.
+variables onto them, in light mode only for now. It loads its own fonts (Space
+Grotesk and JetBrains Mono, from @fontsource), so your bundler needs to resolve
+CSS `@import`s from packages, as Vite and webpack do.
 
 ## How the cursor moves
 
