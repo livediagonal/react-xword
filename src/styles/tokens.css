@@ -5,7 +5,11 @@
  * stylesheets reference the variables and never hard-code a colour, so dark mode
  * is a single block of overrides rather than a mirrored copy of every rule.
  *
- * Scoped to .solver-container: the library never styles the host page.
+ * Scoped to the outermost crossword element (the solver, or a grid or keyboard
+ * used on its own) and never the host page. The selectors are wrapped in
+ * :where(), so they carry no specificity: a host theme sets any --xw-* variable
+ * on .solver-container, .crossword-wrapper or .virtual-keyboard and wins,
+ * whatever order the stylesheets load in. See themes/livediagonal.css.
  */
 
 /*
@@ -18,11 +22,17 @@
 .solver-container *::before,
 .solver-container *::after,
 .crossword-wrapper,
-.crossword-wrapper * {
+.crossword-wrapper *,
+.virtual-keyboard,
+.virtual-keyboard * {
   box-sizing: border-box;
 }
 
-.solver-container {
+:where(
+  .solver-container,
+  .crossword-wrapper:not(.solver-container *),
+  .virtual-keyboard:not(.solver-container *)
+) {
   /*
    * Type.
    *
@@ -38,6 +48,8 @@
   --xw-font-grid:
     "Franklin Gothic Medium", "Helvetica Neue", Helvetica, Arial,
     "Liberation Sans", sans-serif;
+  /* Clue numbers in the grid. Defaults to the grid face; a theme may set mono. */
+  --xw-font-number: var(--xw-font-grid);
 
   /*
    * Shape.
@@ -151,7 +163,8 @@
   --xw-toast-info: #2196f3;
 }
 
-.solver-container.dark-mode {
+/* Dark mode is a solver prop (darkMode), so it is scoped to the solver. */
+:where(.solver-container.dark-mode) {
   /* Grey, not the theme's yellow: an outline in #FDCF32 on every chip would
      shout louder than the grid behind it. */
   --xw-chrome-border: 1px solid #555;

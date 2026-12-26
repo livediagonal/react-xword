@@ -1,0 +1,112 @@
+/*
+ * The Live Diagonal theme: opt in with
+ *
+ *   import "react-xword/styles.css";
+ *   import "react-xword/themes/livediagonal.css";
+ *
+ * Two blocks, kept apart so the brand can move to its own package one day:
+ *
+ * 1. Brand primitives (--ld-*), on :root so the host's own UI can use them too.
+ *    This is the one source for Live Diagonal's colors, type and shape; the
+ *    admin and Miniword both read it.
+ * 2. The mapping from react-xword's theme variables (--xw-*) onto them.
+ *
+ * It brings its own fonts: Space Grotesk and JetBrains Mono, self-hosted from
+ * @fontsource (dependencies of react-xword), through the @imports below. Your
+ * bundler emits the font files; Vite and webpack both resolve them.
+ *
+ * Brand rules: yellow and red fill shapes and are never text on paper (use
+ * --ld-red-text when red must be text). Corners are square. Structure is drawn
+ * in ink, dividers in rule.
+ */
+
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/700.css";
+
+/* 1. Brand primitives */
+:root {
+  --ld-ink: #141414;
+  --ld-ink-2: #3a3833;
+  --ld-paper: #f6f3ec;
+  --ld-surface: #ffffff;
+  --ld-muted: #5b574f; /* secondary text: 6.4:1 on paper */
+  --ld-rule: #d9d4c7;
+  --ld-yellow: #ffc72c; /* the L: active cell, focus, primary highlight */
+  --ld-yellow-soft: #ffe7a3; /* the current word's other cells */
+  --ld-red: #e5432d; /* the D: marks, the editor's pen */
+  --ld-red-text: #c93520; /* red when it must be text: 4.7:1 on paper */
+
+  --ld-font-sans:
+    "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  --ld-font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  --ld-radius: 0;
+}
+
+/*
+ * 2. react-xword on the brand. Light mode only for now: in dark mode these
+ * don't match, and react-xword's own dark defaults apply. Clues are set in
+ * the brand grotesk too (--xw-font-serif is react-xword's prose face).
+ */
+.solver-container:not(.dark-mode),
+.crossword-wrapper:not(.solver-container *),
+.virtual-keyboard:not(.solver-container *) {
+  --xw-font-serif: var(--ld-font-sans);
+  --xw-font-grid: var(--ld-font-sans);
+  --xw-font-number: var(--ld-font-mono);
+  --xw-radius: var(--ld-radius);
+  --xw-chrome-border: 1px solid var(--ld-rule);
+  --xw-yellow: var(--ld-yellow);
+  --xw-yellow-hover: #f2b705;
+
+  --xw-fg: var(--ld-ink);
+  --xw-fg-strong: var(--ld-ink);
+  --xw-fg-muted: var(--ld-muted);
+  --xw-icon: var(--ld-muted);
+
+  --xw-surface: var(--ld-surface);
+  --xw-surface-alt: var(--ld-paper);
+  --xw-border: var(--ld-rule);
+  --xw-divider-from: var(--ld-rule);
+  --xw-divider-to: var(--ld-rule);
+  --xw-shadow-sm: none;
+  --xw-shadow-md: none;
+  --xw-shadow-lg: none;
+
+  --xw-accent-from: var(--ld-paper);
+  --xw-accent-to: var(--ld-paper);
+  --xw-accent-fg: var(--ld-ink);
+  --xw-accent-active-bg: var(--ld-yellow-soft);
+  --xw-accent-active-fg: var(--ld-ink);
+
+  --xw-grid-line: var(--ld-ink);
+  --xw-cell-black: var(--ld-ink);
+  --xw-cell-number: var(--ld-ink);
+  --xw-cell-active: var(--ld-yellow);
+  --xw-cell-active-fg: var(--ld-ink);
+  --xw-invalid: var(--ld-red);
+
+  --xw-highlight-bg: var(--ld-yellow-soft);
+  --xw-highlight-pulse-bg: var(--ld-yellow);
+  --xw-highlight-border: var(--ld-ink);
+
+  --xw-clues-bg: var(--ld-surface);
+  --xw-clue-hover-bg: var(--ld-paper);
+  /*
+   * The keyboard sits on a warm ground, and the clue bar above it is plain
+   * white: on a phone there's no clue list beside it, so a tint there reads as
+   * decoration. Yellow is only feedback when it's pressed.
+   */
+  --xw-kbd-bg: #eeeae0;
+  --xw-kbd-border: var(--ld-rule);
+  --xw-kbd-controls-bg: var(--ld-surface);
+  --xw-kbd-controls-active-bg: var(--ld-yellow-soft);
+  --xw-key-bg: var(--ld-surface);
+  --xw-key-fg: var(--ld-ink);
+  --xw-key-active-bg: var(--ld-rule);
+  --xw-key-alt-bg: var(--ld-rule);
+  --xw-key-alt-active-bg: #bdb8ac;
+  --xw-key-shadow: 0 1px 0 rgba(20, 20, 20, 0.2);
+  --xw-toast-error: var(--ld-red);
+}

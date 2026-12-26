@@ -11,6 +11,9 @@ const type = (page: Page, text: string) =>
   page.keyboard.type(text, { delay: 50 });
 
 async function start(page: Page, query = "") {
+  // Freeze the clock (timers still run) so the solve timer reads 0:00 and
+  // screenshots can show it instead of masking it.
+  await page.clock.setFixedTime(new Date("2026-12-24T12:00:00Z"));
   await page.goto("/" + query);
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.locator(".modal-overlay")).toHaveCount(0);
@@ -170,16 +173,12 @@ test.describe("visual", () => {
     if (isMobile) await cell(page, 1, 0).tap();
     else await cell(page, 1, 0).click();
     if (!isMobile) await type(page, "MI");
-    await expect(page).toHaveScreenshot("mid-solve.png", {
-      mask: [page.locator(".solver-timer")],
-    });
+    await expect(page).toHaveScreenshot("mid-solve.png");
   });
 
   test("dark mode", async ({ page }) => {
     await start(page, "?dark=1");
-    await expect(page).toHaveScreenshot("dark.png", {
-      mask: [page.locator(".solver-timer")],
-    });
+    await expect(page).toHaveScreenshot("dark.png");
   });
 
   test("already complete", async ({ page }) => {
@@ -188,5 +187,42 @@ test.describe("visual", () => {
       1,
     );
     await expect(page).toHaveScreenshot("complete.png");
+  });
+});
+
+test.describe("theming", () => {
+  const bg = (page: Page, r: number, c: number) =>
+    cell(page, r, c).evaluate((e) => getComputedStyle(e).backgroundColor);
+
+  test("a bare grid gets the default tokens without a solver around it", async ({
+    page,
+  }) => {
+    await page.goto("/?bare=1");
+    await expect(cell(page, 0, 0)).toHaveText(/E/);
+    expect(await bg(page, 0, 3)).toBe("rgb(0, 0, 0)"); // --xw-cell-black
+    expect(await bg(page, 0, 0)).toBe("rgb(253, 207, 50)"); // --xw-cell-active
+    await expect(page.locator(".crossword-wrapper")).toHaveScreenshot(
+      "bare.png",
+    );
+  });
+
+  test("the Live Diagonal theme restyles the solver", async ({ page }) => {
+    await start(page, "?theme=livediagonal");
+    expect(await bg(page, 0, 3)).toBe("rgb(20, 20, 20)"); // --ld-ink
+    expect(await bg(page, 0, 0)).toBe("rgb(255, 199, 44)"); // --ld-yellow
+    expect(await bg(page, 0, 1)).toBe("rgb(255, 231, 163)"); // --ld-yellow-soft
+    await expect(page).toHaveScreenshot("theme-livediagonal.png");
+  });
+
+  test("the theme reaches a bare grid too", async ({ page }) => {
+    await page.goto("/?bare=1&theme=livediagonal");
+    await expect(cell(page, 0, 0)).toHaveText(/E/);
+    expect(await bg(page, 0, 3)).toBe("rgb(20, 20, 20)");
+    expect(await bg(page, 0, 0)).toBe("rgb(255, 199, 44)");
+  });
+
+  test("dark mode under the theme keeps the dark defaults", async ({ page }) => {
+    await start(page, "?dark=1&theme=livediagonal");
+    expect(await bg(page, 2, 2)).toBe("rgb(42, 42, 42)"); // dark --xw-cell-bg
   });
 });

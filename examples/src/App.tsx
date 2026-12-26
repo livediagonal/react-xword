@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { CrosswordSolver, type IPuzPuzzle } from "react-xword";
+import {
+  CrosswordGrid,
+  CrosswordSolver,
+  parseIpuz,
+  type IPuzPuzzle,
+} from "react-xword";
 
 /*
  * Example host app. Also the page the Playwright tests drive, so it records the
  * solver's callbacks on window.__xw and reads a few options from the URL:
  *   ?dark=1      dark mode
  *   ?complete=1  load the puzzle as already solved
+ *   ?bare=1      a lone CrosswordGrid with the solution filled in, no solver
+ *   ?theme=livediagonal  the Live Diagonal theme (see main.tsx)
  */
 declare global {
   interface Window {
@@ -33,6 +40,26 @@ export default function App() {
   if (error)
     return <div style={{ color: "red", padding: "1rem" }}>{error}</div>;
   if (!puzzle) return <div style={{ padding: "2rem" }}>Loading puzzle…</div>;
+
+  if (params.get("bare") === "1") {
+    const { board, solution } = parseIpuz(puzzle);
+    return (
+      <div
+        style={{
+          width: 320,
+          height: 320,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <CrosswordGrid
+          board={board}
+          letters={solution ?? board.blocks.map((row) => row.map(() => ""))}
+          cursor={[0, 0]}
+        />
+      </div>
+    );
+  }
 
   return (
     <CrosswordSolver

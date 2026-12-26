@@ -80,6 +80,33 @@ Everything that changes a solve is a `SolverAction` handled by the pure
 maps a key press to one. `CrosswordGrid` takes any `board` from `buildBoard(blocks)`,
 so a constructor can drive it with its own rules.
 
+## Theming
+
+Every color and font the components draw with is a CSS variable (`--xw-*`),
+declared in `src/styles/tokens.css` with a light set and a dark set. The defaults
+sit on the outermost crossword element (the solver, or a grid or keyboard used
+on its own) with no specificity, so set any variable on `.solver-container`,
+`.crossword-wrapper` or `.virtual-keyboard` and yours wins:
+
+```css
+.solver-container {
+  --xw-cell-active: hotpink;
+  --xw-font-number: ui-monospace, monospace;
+}
+```
+
+Live Diagonal's theme ships with the package:
+
+```tsx
+import "react-xword/styles.css";
+import "react-xword/themes/livediagonal.css";
+```
+
+It defines the brand primitives (`--ld-*`) on `:root` and maps the `--xw-*`
+variables onto them, in light mode only for now. It loads its own fonts (Space
+Grotesk and JetBrains Mono, from @fontsource), so your bundler needs to resolve
+CSS `@import`s from packages, as Vite and webpack do.
+
 ## How the cursor moves
 
 - Typing into a blank skips to the next blank in the word. Overwriting a letter
