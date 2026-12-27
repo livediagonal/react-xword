@@ -102,10 +102,12 @@ import "react-xword/styles.css";
 import "react-xword/themes/livediagonal.css";
 ```
 
-It defines the brand primitives (`--ld-*`) on `:root` and maps the `--xw-*`
-variables onto them, in light mode only for now. It loads its own fonts (Space
-Grotesk and JetBrains Mono, from @fontsource), so your bundler needs to resolve
-CSS `@import`s from packages, as Vite and webpack do.
+It defines the brand primitives (`--ld-*`, and `--ld-night-*` for dark) on
+`:root` and maps the `--xw-*` variables onto them. The solver's `darkMode` prop
+picks night; to follow the system, pass it
+`matchMedia("(prefers-color-scheme: dark)").matches` and keep it updated. It
+loads its own fonts (Space Grotesk and JetBrains Mono, from @fontsource), so your
+bundler needs to resolve CSS `@import`s from packages, as Vite and webpack do.
 
 ## How the cursor moves
 

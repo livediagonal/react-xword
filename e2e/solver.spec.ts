@@ -17,6 +17,8 @@ async function start(page: Page, query = "") {
   await page.goto("/" + query);
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.locator(".modal-overlay")).toHaveCount(0);
+  // The theme's webfonts load when first used; screenshot them, not fallbacks.
+  await page.evaluate(() => document.fonts.ready);
 }
 
 async function letters(page: Page) {
@@ -221,8 +223,17 @@ test.describe("theming", () => {
     expect(await bg(page, 0, 0)).toBe("rgb(255, 199, 44)");
   });
 
-  test("dark mode under the theme keeps the dark defaults", async ({ page }) => {
+  test("the theme has a night mode", async ({ page, isMobile }) => {
     await start(page, "?dark=1&theme=livediagonal");
-    expect(await bg(page, 2, 2)).toBe("rgb(42, 42, 42)"); // dark --xw-cell-bg
+    expect(await bg(page, 2, 2)).toBe("rgb(34, 33, 29)"); // --ld-night-surface
+    expect(await bg(page, 0, 3)).toBe("rgb(0, 0, 0)");
+    expect(await bg(page, 0, 0)).toBe("rgb(255, 199, 44)"); // --ld-yellow
+    expect(await bg(page, 0, 1)).toBe("rgb(90, 72, 16)"); // --ld-night-yellow-soft
+    if (isMobile) await cell(page, 1, 0).tap();
+    else {
+      await cell(page, 1, 0).click();
+      await type(page, "MI");
+    }
+    await expect(page).toHaveScreenshot("theme-livediagonal-dark.png");
   });
 });

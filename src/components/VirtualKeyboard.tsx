@@ -48,7 +48,7 @@ const Chevron = ({ points }: { points: string }) => (
     height="28"
     viewBox="0 0 28 28"
     fill="none"
-    stroke="#222"
+    stroke="currentColor"
     strokeWidth="2.5"
     strokeLinecap="round"
     strokeLinejoin="round"
