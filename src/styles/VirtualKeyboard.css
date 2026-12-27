@@ -1,6 +1,5 @@
 .virtual-keyboard {
-  font-family:
-    "Franklin Gothic Medium", "ITC Franklin Gothic", Arial, sans-serif;
+  font-family: var(--xw-font-grid);
   flex: 0 0 auto;
   width: 100%;
   display: flex;
@@ -12,6 +11,11 @@
   padding: 0 0 max(8px, env(safe-area-inset-bottom, 8px));
   user-select: none;
   touch-action: manipulation;
+}
+
+/* Buttons take the browser's control font unless told to inherit. */
+.virtual-keyboard button {
+  font-family: inherit;
 }
 
 /* Clue bar: prev / clue text (tap to switch direction) / next. */
@@ -29,6 +33,8 @@
 .control-button {
   background: transparent;
   border: none;
+  /* The chevrons draw in currentColor, so they follow the theme. */
+  color: var(--xw-fg);
   margin: 0;
   padding: 0;
   height: 100%;
